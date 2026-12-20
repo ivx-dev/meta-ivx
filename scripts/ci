@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+import json
+from pathlib import Path
+import re
+
+root = Path(__file__).resolve().parents[1]
+projects = json.loads((root / 'release/vimba-22.0.1.json').read_text())
+if len(projects) != 34 or not {'meta-agl', 'meta-agl-demo', 'bsp/meta-raspberrypi'} <= projects.keys():
+    raise SystemExit('Incomplete Vimba reference')
+for path, lock in projects.items():
+    if (Path(path).is_absolute() or '..' in Path(path).parts
+            or not lock['remote'].startswith('https://')
+            or not re.fullmatch('[a-f0-9]{40}', lock['sha'])):
+        raise SystemExit(f'Invalid project {path}')
+print('Vimba 22.0.1 reference inventory, 34 immutable project revisions')

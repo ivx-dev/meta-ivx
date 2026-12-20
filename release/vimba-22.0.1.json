@@ -1,0 +1,138 @@
+{
+  "bsp/meta-agl-refhw": {
+    "remote": "https://gerrit.automotivelinux.org/gerrit/AGL/meta-agl-refhw",
+    "sha": "e0de957d11c071b9c79389d743dadfc466253761"
+  },
+  "bsp/meta-arm": {
+    "remote": "https://git.yoctoproject.org/meta-arm",
+    "sha": "673e8d7c5dcd14de58092eb73e6ecc5eee5c1735"
+  },
+  "bsp/meta-aws": {
+    "remote": "https://github.com/aws4embeddedlinux/meta-aws",
+    "sha": "a498da240af9a9c80a8a3d4bd494c2e12165c74e"
+  },
+  "bsp/meta-freescale": {
+    "remote": "https://git.yoctoproject.org/meta-freescale",
+    "sha": "b23da7c10998926cdacaaa6426b4697de6c2b2a7"
+  },
+  "bsp/meta-freescale-3rdparty": {
+    "remote": "https://github.com/Freescale/meta-freescale-3rdparty",
+    "sha": "7e3ed43df05bb1218d4768f5396a9d9af66b3ec4"
+  },
+  "bsp/meta-raspberrypi": {
+    "remote": "https://git.yoctoproject.org/meta-raspberrypi",
+    "sha": "919588393f41b48cb6c5d832aa35e58a19b6762d"
+  },
+  "bsp/meta-rcar": {
+    "remote": "https://github.com/CogentEmbedded/meta-rcar",
+    "sha": "fdc590b9f9853d129d2286876e22fdc91c1fcaa4"
+  },
+  "bsp/meta-renesas": {
+    "remote": "https://github.com/renesas-rcar/meta-renesas",
+    "sha": "522989b6d8f9496a2f256e502e8d51fdca681470"
+  },
+  "bsp/meta-riscv": {
+    "remote": "https://github.com/riscv/meta-riscv",
+    "sha": "d11f6e0b2cf6dff9a0de24abf573229a255838ec"
+  },
+  "bsp/meta-rockchip": {
+    "remote": "https://git.yoctoproject.org/meta-rockchip",
+    "sha": "9d02575bfd9ca5e87c394f593f2bbdbdee914d4e"
+  },
+  "bsp/meta-sifive": {
+    "remote": "https://github.com/sifive/meta-sifive",
+    "sha": "c7f87a7068ab5fe6961c8821ab3a52b9eea0d185"
+  },
+  "bsp/meta-sparrow-hawk": {
+    "remote": "https://github.com/rcar-community/meta-sparrow-hawk",
+    "sha": "a45dbc05ca63f900014d7dc4aa9255e8868d655a"
+  },
+  "bsp/meta-tegra": {
+    "remote": "https://github.com/OE4T/meta-tegra",
+    "sha": "feab7664000f313f655d20d2f39c04432214dc25"
+  },
+  "bsp/meta-ti": {
+    "remote": "https://git.yoctoproject.org/meta-ti",
+    "sha": "e05eebd04959c4ef69666727e1ea593d267391d1"
+  },
+  "external/bitbake": {
+    "remote": "https://git.openembedded.org/bitbake",
+    "sha": "51fd94a67fa17650a9ff623492005972bbc7d26f"
+  },
+  "external/meta-flutter": {
+    "remote": "https://github.com/meta-flutter/meta-flutter",
+    "sha": "450ea5b3eb5b84c58e71e956c17a23ce1f2335fd"
+  },
+  "external/meta-lts-mixins_rust": {
+    "remote": "https://git.yoctoproject.org/meta-lts-mixins",
+    "sha": "113341a44c841219a4062e59be6e617df199de14"
+  },
+  "external/meta-openembedded": {
+    "remote": "https://github.com/openembedded/meta-openembedded",
+    "sha": "f28a144aa0a0ae05ca2ee91e1aef6aa05f6a12db"
+  },
+  "external/meta-python-ai": {
+    "remote": "https://github.com/zboszor/meta-python-ai",
+    "sha": "91cc20407148acbbe1ec2dbb295c240ec5c2cbeb"
+  },
+  "external/meta-qt6": {
+    "remote": "https://code.qt.io/yocto/meta-qt6",
+    "sha": "e584e8eb8ea66c944aaa9f42458aaa2af43e713c"
+  },
+  "external/meta-ros": {
+    "remote": "https://github.com/ros/meta-ros",
+    "sha": "f4a5e4800a90ae435b5437d895ea4cd894fad53a"
+  },
+  "external/meta-rust-bin": {
+    "remote": "https://github.com/rust-embedded/meta-rust-bin",
+    "sha": "54721fa1c7a4edaba7fb63cdbcaf0c6253c5fa3a"
+  },
+  "external/meta-security": {
+    "remote": "https://git.yoctoproject.org/meta-security",
+    "sha": "2703974d5e2d61b221dffa302c2e059a522adbf3"
+  },
+  "external/meta-selinux": {
+    "remote": "https://git.yoctoproject.org/meta-selinux",
+    "sha": "1c3a699f363167571ab39fecb0fe6f56691a4e20"
+  },
+  "external/meta-slint": {
+    "remote": "https://github.com/slint-ui/meta-slint",
+    "sha": "9a364c888925fe9827cf9febfcd507cdedf129e3"
+  },
+  "external/meta-spdxscanner": {
+    "remote": "https://git.yoctoproject.org/meta-spdxscanner",
+    "sha": "d7a4234322219afd9fd9ad66bcf3e16f34fd55f3"
+  },
+  "external/meta-tensorflow": {
+    "remote": "https://git.yoctoproject.org/meta-tensorflow",
+    "sha": "8df8899470a940cb20860a838500b22ac71b080d"
+  },
+  "external/meta-virtualization": {
+    "remote": "https://git.yoctoproject.org/meta-virtualization",
+    "sha": "2807579615834a143c8ed453b463f93f43446019"
+  },
+  "external/meta-yocto": {
+    "remote": "https://git.yoctoproject.org/meta-yocto",
+    "sha": "7c25b11156553145fa6b241a2d4f65d94438f804"
+  },
+  "external/openembedded-core": {
+    "remote": "https://git.openembedded.org/openembedded-core",
+    "sha": "0f03c732a0a2d0506b41b1abe60b3f368b2300dc"
+  },
+  "external/workspace-automation": {
+    "remote": "https://github.com/meta-flutter/workspace-automation",
+    "sha": "eaddb9ba610abea9f2f52bd9c37115fd6206fc57"
+  },
+  "meta-agl": {
+    "remote": "https://gerrit.automotivelinux.org/gerrit/AGL/meta-agl",
+    "sha": "ccb02d52238be73282b85e10099b3f4dd5b68467"
+  },
+  "meta-agl-demo": {
+    "remote": "https://gerrit.automotivelinux.org/gerrit/AGL/meta-agl-demo",
+    "sha": "d7e72dd3a7905254d1a2b0a0977686b99d919d13"
+  },
+  "meta-agl-devel": {
+    "remote": "https://gerrit.automotivelinux.org/gerrit/AGL/meta-agl-devel",
+    "sha": "cc7caf0fab5f3b81ed2785c8df2ee305ab80e259"
+  }
+}
