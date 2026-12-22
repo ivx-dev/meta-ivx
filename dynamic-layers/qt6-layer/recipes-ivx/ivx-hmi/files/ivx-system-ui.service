@@ -1,0 +1,22 @@
+# agl-compositor's one shell client. To move under Theia's supervisor (IVX-PLT-002 §4)
+# as it is: one command line, its environment in files, no socket activation, no
+# notification to systemd ("agl-shell: ready" on stdout says that Home is shown).
+# The audio service knows its caller by this unit's name.
+[Unit]
+Description=IVX System UI
+Requires=agl-compositor.service
+After=agl-compositor.service ivx-audiod.service
+Wants=ivx-audiod.service
+Conflicts=homescreen.service
+StartLimitIntervalSec=0
+
+[Service]
+User=agl-driver
+EnvironmentFile=/etc/ivx/system-ui.env
+EnvironmentFile=-/etc/ivx/system-ui-features.env
+ExecStart=/usr/bin/ivx-system-ui $IVX_SYSTEM_UI_FEATURES
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=graphical.target

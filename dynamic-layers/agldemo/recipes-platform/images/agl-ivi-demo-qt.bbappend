@@ -5,3 +5,6 @@ IMAGE_INSTALL:append = " wireplumber-config-ivx-aud"
 #   etcd for Theia's PER, the libraries PER and the Theia runtime link against
 #   (so the SDK's sysroot carries them too), and TIPC.
 IMAGE_INSTALL:append = " ivx-etcd etcd-cpp-apiv3 grpc protobuf nanopb-runtime kernel-module-tipc"
+# The SDK builds Qt Quick code (plugin views): Qt's CMake files need the shader
+# compiler, which AGL's SDK leaves out.
+TOOLCHAIN_HOST_TASK:append = " nativesdk-qtshadertools-tools"

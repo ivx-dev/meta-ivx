@@ -22,7 +22,7 @@ need independent evidence. Keep the upstream demo isolated from vehicle networks
 
 ## Audio focus (IVX-AUD)
 
-The IVX Audio Manager (AUD, in the System UI) owns playback focus and the
+The IVX Audio Manager (AUD, `ivx-audiod`) owns playback focus and the
 master volume. `wireplumber-config-ivx-aud` sets every AGL role loopback's
 action to `mix` (WirePlumber routes but does not duck or cork), restates that
 stream properties are not restored, and mutes each new playback stream until
@@ -39,3 +39,19 @@ the TIPC module, so that its SDK does too.
 
 mpd plays through AGL's native PipeWire output. Its HTTP input (libcurl, for
 internet radio) is required explicitly.
+
+## System UI and audio service
+
+`ivx-hmi` (`dynamic-layers/qt6-layer/recipes-ivx/`) compiles
+[ivx-hmi](https://github.com/ivx-dev/ivx-hmi) with the image's own compiler, Qt,
+PipeWire and libyaml, for any machine. It uses ivx-hmi's CMake files unchanged.
+Sources that ivx-hmi's Bazel build generates are kept in `files/generated`; renew
+them with `files/export-generated.sh` whenever `SRCREV` moves.
+
+| Package | What |
+|---|---|
+| `ivx-system-ui` | agl-compositor's one shell client (`agl-shell.cpp`, linked in here); settings in `/etc/ivx/system-ui.env` |
+| `ivx-audiod` | the audio service, as user `pipewire`, port `/run/ivx/audio.sock` |
+| `ivx-feature-radio` | the FM fixture; an image names it itself |
+
+Both replace AGL's `homescreen` and `launcher` in the demo image.
