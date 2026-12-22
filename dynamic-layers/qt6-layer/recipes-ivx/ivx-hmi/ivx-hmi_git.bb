@@ -21,6 +21,10 @@ inherit qt6-cmake pkgconfig systemd
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools-native \
            wayland wayland-native agl-compositor pipewire libyaml"
 
+# This recipe's own files lie beside the checkout; without this the debug files name the
+# build directory. First, so that the more specific mapping of ${S} still counts.
+DEBUG_PREFIX_MAP:prepend = "-ffile-prefix-map=${UNPACKDIR}=${TARGET_DBGSRC_DIR} "
+
 OECMAKE_SOURCEPATH = "${UNPACKDIR}"
 EXTRA_OECMAKE = "-DHMI=${S} -DXML=${STAGING_DATADIR}/agl-compositor/protocols/agl-shell.xml"
 
