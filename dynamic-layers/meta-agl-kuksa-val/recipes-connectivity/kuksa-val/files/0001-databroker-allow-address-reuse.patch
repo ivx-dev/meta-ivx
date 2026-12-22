@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: IVX <ivx@example.invalid>
+Date: Tue, 22 Dec 2026 23:31:01 +0200
+Subject: [PATCH] databroker: allow address reuse on the gRPC socket
+
+When the databroker stops while clients are connected, it closes the connections
+first and they stay in TIME_WAIT for a minute. Until then the next start ends with
+"Address already in use". std and tokio listeners set the option by themselves,
+the socket2 one does not.
+
+Upstream-Status: Pending
+---
+ databroker/src/grpc/server.rs | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/databroker/src/grpc/server.rs b/databroker/src/grpc/server.rs
+index 8ff2d9b..743d053 100644
+--- a/databroker/src/grpc/server.rs
++++ b/databroker/src/grpc/server.rs
+@@ -128,6 +128,10 @@ where
+     ))]
+     socket.set_quickack(true)?;
+     socket.set_nodelay(true)?;
++    // Without it a restart fails for a minute with "Address already in use" when clients
++    // were connected: their connections stay in TIME_WAIT on this side.
++    #[cfg(unix)]
++    socket.set_reuse_address(true)?;
+ 
+     socket.bind(&socket_addr.into())?;
+     socket.listen(MAX_ACCEPT_QUEUE_SIZE)?;
