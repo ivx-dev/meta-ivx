@@ -9,6 +9,8 @@ StartLimitIntervalSec=0
 [Service]
 User=pipewire
 Environment=LANG=C.utf8
+# The socket applications get lets nobody change another one's stream (61-ivx-access.conf).
+Environment=PIPEWIRE_REMOTE=pipewire-0-manager
 RuntimeDirectory=ivx
 ExecStart=/usr/bin/ivx-audiod
 Restart=always
