@@ -10,6 +10,7 @@ the socket2 one does not.
 
 Shown: Databroker 0.7.1 on the emulator image, stopped with 4 clients connected.
 Without it: connections in TIME_WAIT for 60 s, listening again after 63 s.
+With it: listening again after 3 s (four stops, the unit's 2 s wait included), all 4 clients back within 6 s.
 Drop it when serve_tcp sets the option, or no longer makes its socket with socket2.
 
 Upstream-Status: Pending [carried by IVX, not sent: the owner's decision, 22 December 2026]
