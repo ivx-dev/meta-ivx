@@ -59,3 +59,11 @@ They replace AGL's `homescreen` and `launcher` in the demo image.
 output by one setting per board: `IVX_DISPLAY_OUTPUT`, `_MODE`, `_TRANSFORM` and
 `_SLICE`. The board's layer sets them. `_SLICE` is for a display larger than the
 panel: applications and the System UI get that part of it.
+
+## agl-compositor
+
+Two patches on AGL's compositor (`recipes-graphics/wayland/`): the event
+`app_geometry` in `agl_shell` version 12, which tells the System UI where a
+floating window really is, and a crash fix (the compositor died with any client
+it had launched). `agl-shell-check` tests the event on a target; it is in no
+image.

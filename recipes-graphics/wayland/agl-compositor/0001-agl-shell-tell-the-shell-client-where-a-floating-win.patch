@@ -1,0 +1,308 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ibnHatab <lib.aca55a@gmail.com>
+Date: Tue, 22 Dec 2026 22:02:05 +0200
+Subject: [PATCH 1/2] agl-shell: tell the shell client where a floating window
+ is
+
+set_app_float, set_app_position and set_app_scale place and resize an
+application's window, but nothing tells the shell client whether they were
+applied: a request for a window that does not exist or does not float is
+dropped silently, and a client cannot know its own position under Wayland.
+
+Add the event app_geometry (version 12). The gRPC proxy stays at version 11.
+
+Upstream-Status: Pending [carried and tested by IVX first; the owner offers it to AGL]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ grpc-proxy/main-grpc.cpp | 14 +++++++
+ protocol/agl-shell.xml   | 40 +++++++++++++++++-
+ src/desktop.c            |  1 +
+ src/ivi-compositor.h     | 13 ++++++
+ src/layout.c             |  1 +
+ src/shell.c              | 89 +++++++++++++++++++++++++++++++++++++++-
+ 6 files changed, 156 insertions(+), 2 deletions(-)
+
+diff --git a/grpc-proxy/main-grpc.cpp b/grpc-proxy/main-grpc.cpp
+index db33032..b377e0c 100644
+--- a/grpc-proxy/main-grpc.cpp
++++ b/grpc-proxy/main-grpc.cpp
+@@ -108,12 +108,26 @@ agl_shell_app_on_output(void *data, struct agl_shell *agl_shell,
+ 	LOG("got app_on_output event app_id %s on output %s\n", app_id, output_name);
+ }
+ 
++/* The proxy binds version 11 at most and does not get this one yet. */
++static void
++agl_shell_app_geometry(void *data, struct agl_shell *agl_shell, const char *app_id,
++		       int32_t x, int32_t y, int32_t width, int32_t height)
++{
++	(void) data;
++	(void) agl_shell;
++	(void) app_id;
++	(void) x;
++	(void) y;
++	(void) width;
++	(void) height;
++}
+ 
+ static const struct agl_shell_listener shell_listener = {
+ 	agl_shell_bound_ok,
+ 	agl_shell_bound_fail,
+ 	agl_shell_app_state,
+ 	agl_shell_app_on_output,
++	agl_shell_app_geometry,
+ };
+ 
+ static void
+diff --git a/protocol/agl-shell.xml b/protocol/agl-shell.xml
+index f392691..767d93c 100644
+--- a/protocol/agl-shell.xml
++++ b/protocol/agl-shell.xml
+@@ -22,7 +22,7 @@
+     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+     DEALINGS IN THE SOFTWARE.
+   </copyright>
+-  <interface name="agl_shell" version="11">
++  <interface name="agl_shell" version="12">
+     <description summary="user interface for Automotive Grade Linux platform">
+       Starting with version 2 of the protocol, the client is required to wait
+       for the 'bound_ok' or 'bound_fail' events in order to proceed further.
+@@ -424,6 +424,44 @@
+       <arg name="sticky" type="int" summary="make the split window stiky"/>
+       <arg name="output" type="object" interface="wl_output"/>
+     </request>
++
++    <event name="app_geometry" since="12">
++      <description summary="where the window of a floating application is">
++        Tells the client the position and the size of the window of a floating
++        application (see 'set_app_float'), as the compositor has applied them.
++
++        It is sent:
++        - for each 'set_app_position' that takes effect, and for each
++          'set_app_scale' with the first commit that has the size asked for
++          (at once if the window has it already), even when position and size
++          are the ones already sent;
++        - each time a floating window is mapped: at its first commit, when it
++          is activated again, and when a mapped application becomes floating;
++        - with a commit that changes the position or the size;
++        - after 'bound_ok', for each floating window mapped at that time.
++
++        A request that gets no app_geometry was not applied: there is no such
++        window, it is not floating or not shown, or the application did not
++        take the size.
++
++        x and y are in the compositor's global coordinate space, the one
++        'set_app_position' uses, and do not depend on an output's scale.
++        width and height are the application's window geometry
++        (xdg_surface.set_window_geometry), or the size of its surface.
++
++        The event says nothing about activation or stacking, see 'app_state'.
++        With the 'terminated' app_state the last app_geometry of that app_id
++        is no longer valid.
++
++        See xdg_toplevel.set_app_id from the xdg-shell protocol for a
++        description of app_id.
++      </description>
++      <arg name="app_id" type="string"/>
++      <arg name="x" type="int"/>
++      <arg name="y" type="int"/>
++      <arg name="width" type="int"/>
++      <arg name="height" type="int"/>
++    </event>
+   </interface>
+ 
+   <interface name="agl_shell_ext" version="1">
+diff --git a/src/desktop.c b/src/desktop.c
+index b327fe6..01a602d 100644
+--- a/src/desktop.c
++++ b/src/desktop.c
+@@ -435,6 +435,7 @@ desktop_committed(struct weston_desktop_surface *dsurface,
+ 		break;
+ 	case IVI_SURFACE_ROLE_POPUP:
+ 		ivi_layout_popup_committed(surface);
++		shell_send_app_geometry(surface, true);
+ 		break;
+ 	case IVI_SURFACE_ROLE_FULLSCREEN:
+ 		ivi_layout_fullscreen_committed(surface);
+diff --git a/src/ivi-compositor.h b/src/ivi-compositor.h
+index 0965120..553fb4e 100644
+--- a/src/ivi-compositor.h
++++ b/src/ivi-compositor.h
+@@ -356,6 +356,13 @@ struct ivi_surface {
+ 		int32_t x;
+ 		int32_t y;
+ 	} xwayland;
++
++	/* agl_shell.app_geometry, only for IVI_SURFACE_ROLE_POPUP */
++	struct {
++		struct weston_geometry sent;	/* what the shell client knows */
++		bool scale_pending;		/* set_app_scale, not yet committed */
++		int32_t scale_width, scale_height;
++	} app_geometry;
+ };
+ 
+ struct ivi_shell_seat {
+@@ -537,9 +544,15 @@ ivi_shell_activate_surface(struct ivi_surface *ivi_surf,
+ int
+ sigchld_handler(int signal_number, void *data);
+ 
++bool
++ivi_surf_in_hidden_layer(struct ivi_compositor *ivi, struct ivi_surface *surface);
++
+ void
+ shell_send_app_state(struct ivi_compositor *ivi, const char *app_id,
+ 		     enum agl_shell_app_state state);
++
++void
++shell_send_app_geometry(struct ivi_surface *surf, bool changed_only);
+ void
+ ivi_layout_restore(struct ivi_compositor *ivi, struct ivi_output *n_output);
+ 
+diff --git a/src/layout.c b/src/layout.c
+index 45633f3..920e2ab 100644
+--- a/src/layout.c
++++ b/src/layout.c
+@@ -1006,6 +1006,7 @@ ivi_layout_popup_committed(struct ivi_surface *surface)
+ 	weston_surface_map(wsurface);
+ 	weston_log("Activation completed for app_id %s, role %s, output %s\n",
+ 			app_id, ivi_layout_get_surface_role_name(surface), output->name);
++	shell_send_app_geometry(surface, false);
+ }
+ 
+ static void
+diff --git a/src/shell.c b/src/shell.c
+index f011537..dada478 100644
+--- a/src/shell.c
++++ b/src/shell.c
+@@ -1057,6 +1057,83 @@ shell_send_app_on_output(struct ivi_compositor *ivi, const char *app_id,
+ 	}
+ }
+ 
++static bool
++shell_get_app_geometry(struct ivi_surface *surf, struct weston_geometry *geom)
++{
++	struct weston_geometry window;
++	struct weston_coord_global pos;
++
++	if (surf->role != IVI_SURFACE_ROLE_POPUP ||
++	    !weston_view_is_mapped(surf->view) ||
++	    ivi_surf_in_hidden_layer(surf->ivi, surf))
++		return false;
++
++	window = weston_desktop_surface_get_geometry(surf->dsurface);
++	pos = weston_view_get_pos_offset_global(surf->view);
++
++	geom->x = pos.c.x;
++	geom->y = pos.c.y;
++	geom->width = window.width;
++	geom->height = window.height;
++
++	return true;
++}
++
++static void
++shell_send_app_geometry_to(struct wl_resource *resource, const char *app_id,
++			   const struct weston_geometry *geom)
++{
++	if (resource && wl_resource_get_version(resource) >=
++	    AGL_SHELL_APP_GEOMETRY_SINCE_VERSION)
++		agl_shell_send_app_geometry(resource, app_id, geom->x, geom->y,
++					    geom->width, geom->height);
++}
++
++/* The answer to a request, and each map, are sent always; a commit only if it
++ * changed something (changed_only) or has the size set_app_scale asked for. */
++void
++shell_send_app_geometry(struct ivi_surface *surf, bool changed_only)
++{
++	struct ivi_compositor *ivi = surf->ivi;
++	const char *app_id = weston_desktop_surface_get_app_id(surf->dsurface);
++	struct weston_geometry *sent = &surf->app_geometry.sent;
++	struct weston_geometry geom;
++
++	if (!app_id || !shell_get_app_geometry(surf, &geom))
++		return;
++
++	if (surf->app_geometry.scale_pending &&
++	    geom.width == surf->app_geometry.scale_width &&
++	    geom.height == surf->app_geometry.scale_height) {
++		surf->app_geometry.scale_pending = false;
++		changed_only = false;
++	}
++
++	if (changed_only && geom.x == sent->x && geom.y == sent->y &&
++	    geom.width == sent->width && geom.height == sent->height)
++		return;
++
++	*sent = geom;
++	shell_send_app_geometry_to(ivi->shell_client.resource, app_id, &geom);
++	shell_send_app_geometry_to(ivi->shell_client.resource_ext, app_id, &geom);
++}
++
++/* for a client that just bound: what is on the screen already */
++static void
++shell_send_all_app_geometry(struct ivi_compositor *ivi,
++			    struct wl_resource *resource)
++{
++	struct weston_geometry geom;
++	struct ivi_surface *surf;
++	const char *app_id;
++
++	wl_list_for_each(surf, &ivi->surfaces, link) {
++		app_id = weston_desktop_surface_get_app_id(surf->dsurface);
++		if (app_id && shell_get_app_geometry(surf, &geom))
++			shell_send_app_geometry_to(resource, app_id, &geom);
++	}
++}
++
+ static void
+ shell_ready(struct wl_client *client, struct wl_resource *shell_res)
+ {
+@@ -1650,6 +1727,7 @@ shell_set_app_position(struct wl_client *client, struct wl_resource *res,
+ 	pos.c.y = y;
+ 	weston_view_set_position(surf->view, pos);
+ 	weston_compositor_schedule_repaint(ivi->compositor);
++	shell_send_app_geometry(surf, false);
+ }
+ 
+ static void
+@@ -1663,8 +1741,15 @@ shell_set_app_scale(struct wl_client *client, struct wl_resource *res,
+ 	if (!surf || !app_id || surf->role != IVI_SURFACE_ROLE_POPUP)
+ 		return;
+ 
++	/* answered by the commit that has this size. Asked for the size it has
++	 * already, the client gets no configure event and may not commit. */
++	surf->app_geometry.scale_pending = true;
++	surf->app_geometry.scale_width = width;
++	surf->app_geometry.scale_height = height;
++
+ 	weston_desktop_surface_set_size(surf->dsurface, width, height);
+ 	weston_compositor_schedule_repaint(ivi->compositor);
++	shell_send_app_geometry(surf, true);
+ }
+ 
+ static void
+@@ -2151,6 +2236,7 @@ bind_agl_shell(struct wl_client *client,
+ 		ivi->shell_client.resource_ext = resource;
+ 		ivi->shell_client_ext.status = BOUND_OK;
+ 		agl_shell_send_bound_ok(ivi->shell_client.resource_ext);
++		shell_send_all_app_geometry(ivi, resource);
+ 		return;
+ 	}
+ 
+@@ -2174,6 +2260,7 @@ bind_agl_shell(struct wl_client *client,
+ 		   but still do the assignment */
+ 		ivi->shell_client.status = BOUND_OK;
+ 		agl_shell_send_bound_ok(ivi->shell_client.resource);
++		shell_send_all_app_geometry(ivi, resource);
+ 	}
+ }
+ 
+@@ -2205,7 +2292,7 @@ int
+ ivi_shell_create_global(struct ivi_compositor *ivi)
+ {
+ 	ivi->agl_shell = wl_global_create(ivi->compositor->wl_display,
+-					  &agl_shell_interface, 11,
++					  &agl_shell_interface, 12,
+ 					  ivi, bind_agl_shell);
+ 	if (!ivi->agl_shell) {
+ 		weston_log("Failed to create wayland global.\n");
