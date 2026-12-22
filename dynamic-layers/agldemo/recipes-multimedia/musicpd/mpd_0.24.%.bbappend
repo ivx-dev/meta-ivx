@@ -4,6 +4,9 @@
 # a curl added here, so the sysroot is given it by task dependency, and the
 # option is "enabled": without curl the build fails instead of losing HTTP.
 do_prepare_recipe_sysroot[depends] += "curl:do_populate_sysroot"
+# What DEPENDS would also bring: the package data that names libcurl's package. Without it
+# mpd's packaging fails whenever it runs before curl's.
+do_package[depends] += "curl:do_packagedata"
 EXTRA_OEMESON += "-Dcurl=enabled"
 # mpd's MP3 decoder is chosen by content type too, not only by the ending ".mp3":
 # a radio station's address has none.
