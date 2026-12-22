@@ -5,6 +5,8 @@ IMAGE_INSTALL:append = " wireplumber-config-ivx-aud"
 #   etcd for Theia's PER, the libraries PER and the Theia runtime link against
 #   (so the SDK's sysroot carries them too), and TIPC.
 IMAGE_INSTALL:append = " ivx-etcd etcd-cpp-apiv3 grpc protobuf nanopb-runtime kernel-module-tipc"
+# The Databroker setting of a service that is not in the image (packagegroup-agl-ivi-services).
+IMAGE_INSTALL:remove = "agl-service-hvac-systemd-databroker"
 # What the image says of itself, for IVI Core, ivx-audiod and the plugin installer (ivx-hmi
 # ivi-core/README.md). IVX_PLUGIN_INSTALL = "1" makes a development image: it carries the
 # installer, and plugins in /var/lib/ivx/plugins are loaded. IVX_PLUGIN_LISTING is
