@@ -2,14 +2,9 @@ SUMMARY = "The IVX System UI and audio service"
 DESCRIPTION = "ivx-hmi through its CMake entry point, with the image's own compiler, Qt, PipeWire \
 and libyaml. Its Bazel build is the host build: that output is linked against an Ubuntu sysroot, \
 for x86-64 only."
-HOMEPAGE = "https://github.com/ivx-dev/ivx-hmi"
-LICENSE = "Apache-2.0"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
+require ivx-hmi-source.inc
 
-SRC_URI = "git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main \
-           file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service"
-SRCREV = "3e0b765b5ea294a89ec112d895d12998b2cbd84f"
-PV = "0.1+git"
+SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service"
 
 IVX_DISPLAY_SLICE ??= ""
 

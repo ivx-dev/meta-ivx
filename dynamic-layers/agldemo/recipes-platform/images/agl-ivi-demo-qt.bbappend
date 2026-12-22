@@ -5,6 +5,31 @@ IMAGE_INSTALL:append = " wireplumber-config-ivx-aud"
 #   etcd for Theia's PER, the libraries PER and the Theia runtime link against
 #   (so the SDK's sysroot carries them too), and TIPC.
 IMAGE_INSTALL:append = " ivx-etcd etcd-cpp-apiv3 grpc protobuf nanopb-runtime kernel-module-tipc"
+# What the image says of itself, for IVI Core, ivx-audiod and the plugin installer (ivx-hmi
+# ivi-core/README.md). IVX_PLUGIN_INSTALL = "1" makes a development image: it carries the
+# installer, and plugins in /var/lib/ivx/plugins are loaded. IVX_PLUGIN_LISTING is
+# "owner/name commit", the listing it installs from.
+IVX_PLUGIN_INSTALL ??= "0"
+IVX_PLUGIN_LISTING ??= ""
+IMAGE_INSTALL:append = "${@' ivx-plugin-tool' if d.getVar('IVX_PLUGIN_INSTALL') == '1' else ''}"
+ROOTFS_POSTPROCESS_COMMAND:append = " ivx_platform_yaml;"
+ivx_platform_yaml() {
+    qt=$(basename ${IMAGE_ROOTFS}${libdir}/libQt6Core.so.6.*.*)
+    out=${IMAGE_ROOTFS}${sysconfdir}/ivx/platform.yaml
+    install -d ${IMAGE_ROOTFS}${sysconfdir}/ivx
+    cat > $out <<EOF
+build: ${IMAGE_NAME}
+machine: ${TARGET_ARCH}
+qt: ${qt#libQt6Core.so.}
+facilities: [ivx-view/1, audio-focus/1]
+EOF
+    [ "${IVX_PLUGIN_INSTALL}" = 1 ] || return 0
+    install -d ${IMAGE_ROOTFS}${localstatedir}/lib/ivx/plugins
+    printf 'plugins:\n  install: true\n' >> $out
+    set -- ${IVX_PLUGIN_LISTING}
+    [ $# -eq 0 ] || printf '  listing: {repo: %s, commit: %s}\n' "$1" "$2" >> $out
+}
+
 # The SDK, for every target: IVX's tools, its Qt parts and Theia are built with it.
 # Dev packages only and no Flutter. On the host: protoc with the C++ gRPC generator,
 # Qt's own generators for Protobuf and gRPC, nanopb's (Python, on the build machine only), and Qt's shader compiler (its CMake files
