@@ -37,6 +37,7 @@ EOF
 SDKIMAGE_FEATURES = "dev-pkgs"
 TOOLCHAIN_HOST_TASK:remove = "nativesdk-flutter-sdk"
 TOOLCHAIN_HOST_TASK:append = " nativesdk-protobuf-compiler nativesdk-grpc-compiler \
-    nativesdk-qtgrpc-tools nativesdk-nanopb-generator nativesdk-qtshadertools-tools"
+    nativesdk-qtgrpc-tools nativesdk-qtgrpc-dev nativesdk-nanopb-generator \
+    nativesdk-qtshadertools-tools"
 TOOLCHAIN_TARGET_TASK:append = " grpc-dev protobuf-dev abseil-cpp-dev openssl-dev c-ares-dev re2-dev zlib-dev \
     nftables-dev nanopb-dev qtgrpc-dev"
