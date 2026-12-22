@@ -12,3 +12,9 @@ EXTRA_OEMESON += "-Dcurl=enabled"
 # a radio station's address has none.
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI += "file://0001-mpg123-declare-audio-mpeg.patch"
+# The platform's table of system parts: a plugin that names mpd fits this device.
+SRC_URI += "file://ivx-service.yaml"
+do_install:append() {
+    install -Dm0644 ${UNPACKDIR}/ivx-service.yaml ${D}${sysconfdir}/ivx/services.d/mpd.yaml
+}
+FILES:${PN} += "${sysconfdir}/ivx/services.d/mpd.yaml"

@@ -1,0 +1,5 @@
+# What this image offers plugins as the system part "mpd" (ivx-hmi ivi-core/README.md).
+name: mpd
+unit: mpd.service
+socket: unix:///run/mpd/socket
+audio: {role: Music}
