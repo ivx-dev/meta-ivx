@@ -19,3 +19,13 @@ this layer and compares prepared trees before handing off to BitBake.
 The Pi inventory is a starting point for qualification. Recipe downloads,
 firmware rights, compiler provenance, private keys, boot and physical behavior
 need independent evidence. Keep the upstream demo isolated from vehicle networks.
+
+## Audio focus (IVX-AUD)
+
+The IVX Audio Manager (AUD, in the System UI) owns playback focus and the
+master volume. `wireplumber-config-ivx-aud` sets every AGL role loopback's
+action to `mix` (WirePlumber routes but does not duck or cork), restates that
+stream properties are not restored, and mutes each new playback stream until
+AUD grants it focus (`ivx/mute-new-streams.lua`). `agl-service-audiomixer` is
+installed but not started. Verified on the IVX emulator image (PipeWire 1.6.8,
+WirePlumber 0.5.14): ivx-aud-focus step 4.
