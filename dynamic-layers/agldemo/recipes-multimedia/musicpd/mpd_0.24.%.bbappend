@@ -5,3 +5,7 @@
 # option is "enabled": without curl the build fails instead of losing HTTP.
 do_prepare_recipe_sysroot[depends] += "curl:do_populate_sysroot"
 EXTRA_OEMESON += "-Dcurl=enabled"
+# mpd's MP3 decoder is chosen by content type too, not only by the ending ".mp3":
+# a radio station's address has none.
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+SRC_URI += "file://0001-mpg123-declare-audio-mpeg.patch"

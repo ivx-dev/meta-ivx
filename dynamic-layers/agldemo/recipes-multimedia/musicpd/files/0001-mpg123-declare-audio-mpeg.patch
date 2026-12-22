@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: IVX <ivx@example.invalid>
+Date: Tue, 22 Dec 2026 22:45:49 +0200
+Subject: [PATCH] decoder/mpg123: declare the MIME type audio/mpeg
+
+The plugin decodes streams, but it is chosen by the suffix ".mp3" only. A radio
+station's address rarely has one, so without the "mad" and "ffmpeg" plugins such a
+stream ends with "no decoder plugin". The "mad" plugin declares the type already.
+
+Upstream-Status: Pending
+---
+ src/decoder/plugins/Mpg123DecoderPlugin.cxx | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/decoder/plugins/Mpg123DecoderPlugin.cxx b/src/decoder/plugins/Mpg123DecoderPlugin.cxx
+index 58e015b2f..2314b82fd 100644
+--- a/src/decoder/plugins/Mpg123DecoderPlugin.cxx
++++ b/src/decoder/plugins/Mpg123DecoderPlugin.cxx
+@@ -558,9 +558,15 @@ static const char *const mpg123_suffixes[] = {
+ 	nullptr
+ };
+ 
++static const char *const mpg123_mime_types[] = {
++	"audio/mpeg",
++	nullptr
++};
++
+ constexpr DecoderPlugin mpg123_decoder_plugin =
+ 	DecoderPlugin("mpg123",
+ 		      mpd_mpg123_stream_decode, mpd_mpg123_scan_stream,
+ 		      mpd_mpg123_file_decode, mpd_mpg123_scan_file)
+ 	.WithInit(mpd_mpg123_init, mpd_mpg123_finish)
+-	.WithSuffixes(mpg123_suffixes);
++	.WithSuffixes(mpg123_suffixes)
++	.WithMimeTypes(mpg123_mime_types);
