@@ -7,7 +7,11 @@ The plugin decodes streams, but it is chosen by the suffix ".mp3" only. A radio
 station's address rarely has one, so without the "mad" and "ffmpeg" plugins such a
 stream ends with "no decoder plugin". The "mad" plugin declares the type already.
 
-Upstream-Status: Pending
+Shown: mpd 0.24.9 on the emulator image, https://ice2.somafm.com/groovesalad-128-mp3.
+Before: "no decoder plugin". With it: plays, sound at the virtual sound card.
+Drop it when mpd's mpg123 plugin declares its MIME types (0.25.2 does not).
+
+Upstream-Status: Pending [carried by IVX, not sent: the owner's decision, 22 December 2026]
 ---
  src/decoder/plugins/Mpg123DecoderPlugin.cxx | 8 +++++++-
  1 file changed, 7 insertions(+), 1 deletion(-)
