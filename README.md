@@ -29,3 +29,13 @@ stream properties are not restored, and mutes each new playback stream until
 AUD grants it focus (`ivx/mute-new-streams.lua`). `agl-service-audiomixer` is
 installed but not started. Verified on the IVX emulator image (PipeWire 1.6.8,
 WirePlumber 0.5.14): ivx-aud-focus step 4.
+
+## Communication stack and mpd
+
+`ivx-etcd` is one etcd member on localhost for Theia's PER (IVX-PLT-002), from
+etcd's release binaries, for arm64 and amd64. `etcd-cpp-apiv3` is built with
+its synchronous client only. The image also carries gRPC, Protobuf, nanopb and
+the TIPC module, so that its SDK does too.
+
+mpd plays through AGL's native PipeWire output. Its HTTP input (libcurl, for
+internet radio) is required explicitly.

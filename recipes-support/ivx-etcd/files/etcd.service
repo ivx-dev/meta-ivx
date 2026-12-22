@@ -1,0 +1,14 @@
+[Unit]
+Description=etcd, one local member (backend of Theia's PER)
+Documentation=https://etcd.io/docs/v3.5/
+After=local-fs.target
+
+[Service]
+Type=notify
+EnvironmentFile=/etc/etcd.d/ivx-etcd.conf
+ExecStart=/usr/bin/etcd
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
