@@ -1,43 +1,36 @@
 SUMMARY = "The IVX System UI and audio service"
-DESCRIPTION = "ivx-hmi compiled with the image's own compiler, Qt, PipeWire and libyaml. \
-ivx-hmi's Bazel build is its host build: its output is linked against an Ubuntu sysroot, for \
-x86-64. Here only what that build generates (machine independent C and C++) is taken from it, \
-in files/generated; files/export-generated.sh renews it."
+DESCRIPTION = "ivx-hmi through its CMake entry point, with the image's own compiler, Qt, PipeWire \
+and libyaml. Its Bazel build is the host build: that output is linked against an Ubuntu sysroot, \
+for x86-64 only."
 HOMEPAGE = "https://github.com/ivx-dev/ivx-hmi"
-LICENSE = "Apache-2.0 & Zlib"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57 \
-                    file://${UNPACKDIR}/generated/nanopb/LICENSE.txt;md5=9db4b73a55a3994384112efcdb37c01f"
+LICENSE = "Apache-2.0"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 SRC_URI = "git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main \
-           file://CMakeLists.txt file://agl-shell.cpp file://generated \
-           file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service \
-           file://radio.env"
-# files/generated is of the same commit: renew it with this line.
-SRCREV = "4d159114906f03c843ec09e9255b56599274e05c"
+           file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service"
+SRCREV = "d0f2d469f5194d1923bb9c2594abc037dc406408"
 PV = "0.1+git"
 
 inherit qt6-cmake pkgconfig systemd
 
+# agl-compositor: its protocol files. Without them the System UI is built as an ordinary
+# window, so the configure step below refuses that.
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools-native \
            wayland wayland-native agl-compositor pipewire libyaml"
 
-# This recipe's own files lie beside the checkout; without this the debug files name the
-# build directory. First, so that the more specific mapping of ${S} still counts.
-DEBUG_PREFIX_MAP:prepend = "-ffile-prefix-map=${UNPACKDIR}=${TARGET_DBGSRC_DIR} "
-
-OECMAKE_SOURCEPATH = "${UNPACKDIR}"
-EXTRA_OECMAKE = "-DHMI=${S} -DXML=${STAGING_DATADIR}/agl-compositor/protocols/agl-shell.xml"
+do_configure:append() {
+    grep -q 'IVX_AGL_PROTOCOLS_FOUND:INTERNAL=1' ${B}/CMakeCache.txt || \
+        bbfatal "agl-compositor's protocols were not found: the System UI would have no agl_shell client"
+}
 
 do_install:append() {
     install -d ${D}${systemd_system_unitdir} ${D}${sysconfdir}/ivx
     install -m0644 ${UNPACKDIR}/ivx-system-ui.service ${UNPACKDIR}/ivx-audiod.service ${D}${systemd_system_unitdir}/
     install -m0644 ${UNPACKDIR}/system-ui.env ${D}${sysconfdir}/ivx/system-ui.env
-    install -m0644 ${UNPACKDIR}/radio.env ${D}${sysconfdir}/ivx/system-ui-features.env
 }
 
-# ivx-feature-radio is the FM fixture: a labelled stand-in, not a radio. An image names
-# it itself if it wants it.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-feature-radio"
+# ivx-persona is the tests' window host, in no image.
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
@@ -49,5 +42,4 @@ FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.se
 RDEPENDS:ivx-audiod = "pipewire wireplumber-config-ivx-aud"
 SYSTEMD_SERVICE:ivx-audiod = "ivx-audiod.service"
 
-FILES:ivx-feature-radio = "${libdir}/ivx/features/radio ${sysconfdir}/ivx/system-ui-features.env"
-RDEPENDS:ivx-feature-radio = "ivx-system-ui"
+FILES:ivx-persona = "${bindir}/ivx-persona"

@@ -42,16 +42,13 @@ internet radio) is required explicitly.
 
 ## System UI and audio service
 
-`ivx-hmi` (`dynamic-layers/qt6-layer/recipes-ivx/`) compiles
-[ivx-hmi](https://github.com/ivx-dev/ivx-hmi) with the image's own compiler, Qt,
-PipeWire and libyaml, for any machine. It uses ivx-hmi's CMake files unchanged.
-Sources that ivx-hmi's Bazel build generates are kept in `files/generated`; renew
-them with `files/export-generated.sh` whenever `SRCREV` moves.
+`ivx-hmi` (`dynamic-layers/qt6-layer/recipes-ivx/`) builds
+[ivx-hmi](https://github.com/ivx-dev/ivx-hmi) through its CMake entry point, with
+the image's own compiler, Qt, PipeWire and libyaml, for any machine.
 
 | Package | What |
 |---|---|
-| `ivx-system-ui` | agl-compositor's one shell client (`agl-shell.cpp`, linked in here); settings in `/etc/ivx/system-ui.env` |
+| `ivx-system-ui` | agl-compositor's one shell client; settings in `/etc/ivx/system-ui.env` |
 | `ivx-audiod` | the audio service, as user `pipewire`, port `/run/ivx/audio.sock` |
-| `ivx-feature-radio` | the FM fixture; an image names it itself |
 
-Both replace AGL's `homescreen` and `launcher` in the demo image.
+They replace AGL's `homescreen` and `launcher` in the demo image.
