@@ -52,3 +52,10 @@ the image's own compiler, Qt, PipeWire and libyaml, for any machine.
 | `ivx-audiod` | the audio service, as user `pipewire`, port `/run/ivx/audio.sock` |
 
 They replace AGL's `homescreen` and `launcher` in the demo image.
+
+## Display
+
+`recipes-graphics/wayland/weston-ini-conf.bbappend` replaces AGL's rotated demo
+output by one setting per board: `IVX_DISPLAY_OUTPUT`, `_MODE`, `_TRANSFORM` and
+`_SLICE`. The board's layer sets them. `_SLICE` is for a display larger than the
+panel: applications and the System UI get that part of it.

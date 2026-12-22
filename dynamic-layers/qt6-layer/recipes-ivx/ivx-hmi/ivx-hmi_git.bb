@@ -11,6 +11,8 @@ SRC_URI = "git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main \
 SRCREV = "d0f2d469f5194d1923bb9c2594abc037dc406408"
 PV = "0.1+git"
 
+IVX_DISPLAY_SLICE ??= ""
+
 inherit qt6-cmake pkgconfig systemd
 
 # agl-compositor: its protocol files. Without them the System UI is built as an ordinary
@@ -27,6 +29,10 @@ do_install:append() {
     install -d ${D}${systemd_system_unitdir} ${D}${sysconfdir}/ivx
     install -m0644 ${UNPACKDIR}/ivx-system-ui.service ${UNPACKDIR}/ivx-audiod.service ${D}${systemd_system_unitdir}/
     install -m0644 ${UNPACKDIR}/system-ui.env ${D}${sysconfdir}/ivx/system-ui.env
+    # On a larger display (the bench monitor) the scene is drawn in this part of it.
+    if [ -n "${IVX_DISPLAY_SLICE}" ]; then
+        echo "IVX_HOME_GEOMETRY=${IVX_DISPLAY_SLICE}" >> ${D}${sysconfdir}/ivx/system-ui.env
+    fi
 }
 
 # ivx-persona is the tests' window host, in no image.
