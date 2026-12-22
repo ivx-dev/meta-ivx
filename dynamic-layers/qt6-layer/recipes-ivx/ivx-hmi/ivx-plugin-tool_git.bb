@@ -5,5 +5,6 @@ require ivx-hmi-source.inc
 
 inherit qt6-cmake pkgconfig
 
-DEPENDS = "qtbase qtbase-native libyaml"
+# ivi-core, which it shares, asks for Qt Quick; the program links Core and Network only.
+DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native libyaml"
 OECMAKE_SOURCEPATH = "${S}/plugin-tool"
