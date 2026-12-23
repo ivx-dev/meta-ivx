@@ -33,7 +33,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
@@ -44,5 +44,14 @@ SYSTEMD_SERVICE:ivx-system-ui = "ivx-system-ui.service"
 FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.service"
 RDEPENDS:ivx-audiod = "pipewire wireplumber-config-ivx-aud"
 SYSTEMD_SERVICE:ivx-audiod = "ivx-audiod.service"
+
+# A plugin of the image: its folder (plugin.yaml, view, Nina's part) and its process, of one
+# build. Theia's supervisor starts the process: the entry is in the image's executor tree.
+SUMMARY:ivx-plugin-web-radio = "The IVX web radio: process, view and Nina's part"
+FILES:ivx-plugin-web-radio = "${datadir}/ivx/plugins/web-radio ${libexecdir}/ivx/web-radio"
+RDEPENDS:ivx-plugin-web-radio = "ivx-system-ui ivx-audiod mpd"
+# A plugin's view is in the plugin's folder (ivi-core/README.md), not below libdir.
+INSANE_SKIP:ivx-plugin-web-radio += "libdir"
+INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"

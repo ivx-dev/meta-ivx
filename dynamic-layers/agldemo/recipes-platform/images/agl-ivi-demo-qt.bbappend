@@ -23,7 +23,7 @@ ivx_platform_yaml() {
 build: ${IMAGE_NAME}
 machine: ${TARGET_ARCH}
 qt: ${qt#libQt6Core.so.}
-facilities: [ivx-view/1, audio-focus/1]
+facilities: [ivx-view/1, ivx-view/2, audio-focus/1]
 EOF
     [ "${IVX_PLUGIN_INSTALL}" = 1 ] || return 0
     install -d ${IMAGE_ROOTFS}${localstatedir}/lib/ivx/plugins
