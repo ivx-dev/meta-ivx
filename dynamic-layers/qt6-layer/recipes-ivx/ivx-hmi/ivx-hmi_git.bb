@@ -8,12 +8,14 @@ SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.
 
 IVX_DISPLAY_SLICE ??= ""
 
-inherit qt6-cmake pkgconfig systemd
+inherit qt6-cmake pkgconfig systemd python3native
 
 # agl-compositor: its protocol files. Without them the System UI is built as an ordinary
 # window, so the configure step below refuses that.
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools-native \
-           wayland wayland-native agl-compositor pipewire libyaml"
+           wayland wayland-native agl-compositor pipewire libyaml \
+           theia-node artheia-native nanopb-generator-native protobuf-native nanopb-runtime"
+EXTRA_OECMAKE += "-DIVX_THEIA=ON"
 
 do_configure:append() {
     grep -q 'IVX_AGL_PROTOCOLS_FOUND:INTERNAL=1' ${B}/CMakeCache.txt || \
