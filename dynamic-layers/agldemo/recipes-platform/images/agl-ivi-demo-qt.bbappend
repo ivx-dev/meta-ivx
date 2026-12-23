@@ -52,4 +52,4 @@ TOOLCHAIN_HOST_TASK:append = " nativesdk-protobuf-compiler nativesdk-grpc-compil
     nativesdk-qtgrpc-tools nativesdk-qtgrpc-dev nativesdk-nanopb-generator \
     nativesdk-qtshadertools-tools"
 TOOLCHAIN_TARGET_TASK:append = " grpc-dev protobuf-dev abseil-cpp-dev openssl-dev c-ares-dev re2-dev zlib-dev \
-    nftables-dev nanopb-dev qtgrpc-dev"
+    nftables-dev nanopb-dev qtgrpc-dev wamr-dev wamr-staticdev"
