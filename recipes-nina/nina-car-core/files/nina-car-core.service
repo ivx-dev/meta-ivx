@@ -1,0 +1,25 @@
+# Nina's core. No child of Theia's supervisor: see the recipe. Her port needs only the kernel's
+# TIPC; plugins attach whenever they and she are there.
+[Unit]
+Description=Nina's core in the car
+Wants=network-online.target
+After=network-online.target systemd-modules-load.service
+
+[Service]
+ExecStart=/usr/bin/nina-car-core -home /var/lib/nina -grpc unix:/run/nina/core.sock -rules /usr/share/nina/rules/personality -plugins /usr/share/ivx/plugins
+User=nina
+Group=nina
+StateDirectory=nina
+StateDirectoryMode=0700
+RuntimeDirectory=nina
+Restart=always
+RestartSec=2
+# 78: another process has her address; starting again does not help.
+RestartPreventExitStatus=78
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
