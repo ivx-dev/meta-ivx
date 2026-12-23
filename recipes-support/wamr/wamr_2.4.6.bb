@@ -18,5 +18,9 @@ EXTRA_OECMAKE = "-DWAMR_BUILD_PLATFORM=linux -DWAMR_BUILD_TARGET=${WAMR_TARGET} 
     -DWAMR_BUILD_LIBC_WASI=0 -DWAMR_BUILD_SIMD=0 -DWAMR_BUILD_REF_TYPES=0 -DWAMR_BUILD_MULTI_MODULE=0 \
     -DWAMR_BUILD_MINI_LOADER=0 -DWAMR_DISABLE_HW_BOUND_CHECK=1 -DBUILD_SHARED_LIBS=OFF"
 
+# Its assembly file does not say that it needs no executable stack, and one such object gives
+# the whole program an executable stack.
+CFLAGS:append = " -Wa,--noexecstack"
+
 # Static only: the image carries nothing of its own from here.
 ALLOW_EMPTY:${PN} = "1"
