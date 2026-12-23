@@ -16,12 +16,10 @@ SRC_URI += "\
     gomod://github.com/googleapis/enterprise-certificate-proxy;version=v0.3.4;sha256sum=62c3886135ab3c5c34652ef9808f339f939e1692730d789a526af15ee82484de \
     gomod://github.com/gorilla/websocket;version=v1.5.3;sha256sum=dbbd31dd0f08548c5dc43e4c2f12bbba66abff5252b224b1cd06afbb72783a76 \
     gomod://github.com/ibnHatab/fsttm/go;version=v0.0.0-20261122153613-e28e1af02c58;sha256sum=00fea73c18a7f5e36faca051219a4090b785f8cfcb3dba2eca2a3c7ffe37ccd0 \
-    gomod://github.com/k2-fsa/sherpa-onnx-go;version=v1.13.6;sha256sum=47e099d067268b1dc0a660b3dd069c00e0a13b266eaebde0a2fccbdcd7c7361f \
-    gomod://github.com/k2-fsa/sherpa-onnx-go-linux;version=v1.13.6;sha256sum=a497ec1dd312ed7696775c2fe5c86e3d2e987d3b83f24cb954fcc9f37d680f50 \
     gomod://github.com/maxhawkins/go-webrtcvad;version=v0.0.0-20210121163624-be60036f3083;sha256sum=fb7ba2b81d7e6ea6badffeb3554781bec605d5c9b550856a3ad27fd738b5b74e \
     gomod://github.com/metis-lang-dev/metis-runtime;version=v0.1.1-0.20261222140324-ac0e413fa2cd;sha256sum=95a83de8a852362b70ab85b6d763155f8e5c220a28115af45aa93fa97351c06c \
     gomod://github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go;version=v0.0.0-20261222125000-42df96947e29;sha256sum=099717a99918394c03101b198671b57885f808ce4e7947fccf8d5f50d6f84b6e \
-    gomod://github.com/nina-ai-dev/fsttm-live;version=v0.0.0-20261222122113-9a6628b73a2e;sha256sum=689cbb576ba78ecc1462183e3a61ecdb3c39e7cbed42741a6a08609ba201a27c \
+    gomod://github.com/nina-ai-dev/fsttm-live;version=v0.0.0-20261223193018-958417408ef3;sha256sum=392f7b866ad8b83fe551cd6471c8a0a9c5f48f02ab120838ce16ee7a87321da1 \
     gomod://github.com/nina-ai-dev/nina-core;version=v0.0.0-20261223172222-48ced4fa6bb6;sha256sum=f9d146aea146f3d5fd96cdfc24f0a0ca6d73eeb2d9a32425c33c61fc79f51ddf \
     gomod://github.com/perotheia/theia/go;version=v0.0.0-20261223153736-7b160e820482;sha256sum=8697e4c95fd87d827aae3e27fb47fc72746aa42b092419a011f675c40720a618 \
     gomod://github.com/remyoudompheng/bigfft;version=v0.0.0-20230129092748-24d4a6f8daec;sha256sum=9be16c32c384d55d0f7bd7b03f1ff1e9a4e4b91b000f0aa87a567a01b9b82398 \
