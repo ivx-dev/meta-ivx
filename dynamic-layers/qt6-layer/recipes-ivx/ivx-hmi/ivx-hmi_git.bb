@@ -4,7 +4,8 @@ and libyaml. Its Bazel build is the host build: that output is linked against an
 for x86-64 only."
 require ivx-hmi-source.inc
 
-SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service"
+SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service \
+            file://ivx-web-radio.conf"
 
 IVX_DISPLAY_SLICE ??= ""
 
@@ -26,6 +27,7 @@ do_install:append() {
     install -d ${D}${systemd_system_unitdir} ${D}${sysconfdir}/ivx
     install -m0644 ${UNPACKDIR}/ivx-system-ui.service ${UNPACKDIR}/ivx-audiod.service ${D}${systemd_system_unitdir}/
     install -m0644 ${UNPACKDIR}/system-ui.env ${D}${sysconfdir}/ivx/system-ui.env
+    install -D -m0644 ${UNPACKDIR}/ivx-web-radio.conf ${D}${nonarch_libdir}/tmpfiles.d/ivx-web-radio.conf
     # On a larger display (the bench monitor) the scene is drawn in this part of it.
     if [ -n "${IVX_DISPLAY_SLICE}" ]; then
         echo "IVX_HOME_GEOMETRY=${IVX_DISPLAY_SLICE}" >> ${D}${sysconfdir}/ivx/system-ui.env
@@ -48,7 +50,7 @@ SYSTEMD_SERVICE:ivx-audiod = "ivx-audiod.service"
 # A plugin of the image: its folder (plugin.yaml, view, Nina's part) and its process, of one
 # build. Theia's supervisor starts the process: the entry is in the image's executor tree.
 SUMMARY:ivx-plugin-web-radio = "The IVX web radio: process, view and Nina's part"
-FILES:ivx-plugin-web-radio = "${datadir}/ivx/plugins/web-radio ${libexecdir}/ivx/web-radio"
+FILES:ivx-plugin-web-radio = "${datadir}/ivx/plugins/web-radio ${libexecdir}/ivx/web-radio ${nonarch_libdir}/tmpfiles.d/ivx-web-radio.conf"
 RDEPENDS:ivx-plugin-web-radio = "ivx-system-ui ivx-audiod mpd"
 # A plugin's view is in the plugin's folder (ivi-core/README.md), not below libdir.
 INSANE_SKIP:ivx-plugin-web-radio += "libdir"
