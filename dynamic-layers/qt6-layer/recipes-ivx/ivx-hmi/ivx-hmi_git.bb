@@ -14,7 +14,8 @@ inherit qt6-cmake pkgconfig systemd python3native
 # window, so the configure step below refuses that.
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools-native \
            wayland wayland-native agl-compositor pipewire libyaml \
-           theia-node artheia-native nanopb-generator-native protobuf-native nanopb-runtime"
+           theia-node artheia-native nanopb-generator-native protobuf-native nanopb-runtime \
+           curl nlohmann-json"
 EXTRA_OECMAKE += "-DIVX_THEIA=ON"
 
 do_configure:append() {
@@ -33,7 +34,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
@@ -52,6 +53,12 @@ FILES:ivx-plugin-web-radio = "${datadir}/ivx/plugins/web-radio ${libexecdir}/ivx
 RDEPENDS:ivx-plugin-web-radio = "ivx-system-ui ivx-audiod mpd"
 # A plugin's view is in the plugin's folder (ivi-core/README.md), not below libdir.
 INSANE_SKIP:ivx-plugin-web-radio += "libdir"
+
+# It asks nobody and sends nothing before a person's yes in its panel.
+SUMMARY:ivx-plugin-weather = "The IVX weather: process, view and Nina's part"
+FILES:ivx-plugin-weather = "${datadir}/ivx/plugins/weather ${libexecdir}/ivx/weather ${nonarch_libdir}/tmpfiles.d/ivx-plugin-weather.conf"
+RDEPENDS:ivx-plugin-weather = "ivx-system-ui ca-certificates"
+INSANE_SKIP:ivx-plugin-weather += "libdir"
 INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
