@@ -15,7 +15,7 @@ inherit qt6-cmake pkgconfig systemd python3native
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools-native \
            wayland wayland-native agl-compositor pipewire libyaml \
            theia-node artheia-native nanopb-generator-native protobuf-native nanopb-runtime \
-           curl nlohmann-json"
+           curl nlohmann-json expat"
 EXTRA_OECMAKE += "-DIVX_THEIA=ON"
 
 do_configure:append() {
@@ -34,12 +34,13 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
 CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env"
-RDEPENDS:ivx-system-ui = "agl-compositor ivx-audiod qtwayland qtdeclarative-qmlplugins"
+# qtimageformats: the cards' grounds are WebP pictures
+RDEPENDS:ivx-system-ui = "agl-compositor ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
 SYSTEMD_SERVICE:ivx-system-ui = "ivx-system-ui.service"
 
 FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.service"
@@ -59,6 +60,12 @@ SUMMARY:ivx-plugin-weather = "The IVX weather: process, view and Nina's part"
 FILES:ivx-plugin-weather = "${datadir}/ivx/plugins/weather ${libexecdir}/ivx/weather ${nonarch_libdir}/tmpfiles.d/ivx-plugin-weather.conf"
 RDEPENDS:ivx-plugin-weather = "ivx-system-ui ca-certificates"
 INSANE_SKIP:ivx-plugin-weather += "libdir"
+
+# Its publishers are the demonstration's choice (ivx-hmi plugins/feeds/README.md).
+SUMMARY:ivx-plugin-feeds = "The IVX news: process, view and Nina's part"
+FILES:ivx-plugin-feeds = "${datadir}/ivx/plugins/feeds ${libexecdir}/ivx/feeds ${nonarch_libdir}/tmpfiles.d/ivx-plugin-feeds.conf"
+RDEPENDS:ivx-plugin-feeds = "ivx-system-ui ca-certificates"
+INSANE_SKIP:ivx-plugin-feeds += "libdir"
 INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
