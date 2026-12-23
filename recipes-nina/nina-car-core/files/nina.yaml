@@ -1,5 +1,4 @@
 # Nina's voice at ivx-audiod: her unit has the assistant's turn, the radio goes down while she speaks.
 name: nina
 unit: nina-car-core.service
-socket: unix:///run/nina/core.sock
 audio: {role: Assistant}
