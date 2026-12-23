@@ -3,15 +3,20 @@
 [Unit]
 Description=Nina's core in the car
 Wants=network-online.target
-After=network-online.target systemd-modules-load.service
+After=network-online.target systemd-modules-load.service ivx-audiod.service
 
 [Service]
-ExecStart=/usr/bin/nina-car-core -home /var/lib/nina -grpc unix:/run/nina/core.sock -rules /usr/share/nina/rules/personality -plugins /usr/share/ivx/plugins
+ExecStart=/usr/bin/nina-car-core -home /var/lib/nina -grpc unix:/run/nina/core.sock -rules /usr/share/nina/rules/personality -plugins /usr/share/ivx/plugins -sound -audio-port /run/ivx/audio.sock -panel-group
 User=nina
 Group=nina
 StateDirectory=nina
 StateDirectoryMode=0700
 RuntimeDirectory=nina
+RuntimeDirectoryMode=0750
+# Her panel's socket is open to her group (-panel-group): her view runs in the System UI's session.
+# Microphone and speaker: the applications' PipeWire socket.
+SupplementaryGroups=pipewire
+Environment=PIPEWIRE_RUNTIME_DIR=/run/pipewire
 Restart=always
 RestartSec=2
 # 78: another process has her address; starting again does not help.

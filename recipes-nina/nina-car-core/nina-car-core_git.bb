@@ -13,11 +13,11 @@ GO_IMPORT = "${NINA_REPO}/core"
 # compiler GOBUILDFLAGS; without grpc she has no panel and ends at once.
 NINA_TAGS = "-tags=grpc,nosherpa"
 GOBUILDFLAGS:append = " ${NINA_TAGS}"
-GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core"
+GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core ${GO_IMPORT}/cmd/nina-car-try"
 
 SRC_URI = "git://${NINA_REPO}.git;protocol=https;branch=main;destsuffix=${@os.path.basename(d.getVar('S'))}/src/${NINA_REPO} \
-           file://nina-car-core.service"
-SRCREV = "5bb5a42f8d49651afb1bf335039268702d71ede6"
+           file://nina-car-core.service file://nina.yaml"
+SRCREV = "7c684cf9d11af11176cfb1ba2d75f08af4b2cf2e"
 PV = "0.1+git"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
@@ -33,9 +33,15 @@ do_install:append() {
     # Her program only: no Go sources in the image or its development package.
     rm -rf ${D}${libdir}/go
     install -D -m 0644 ${UNPACKDIR}/nina-car-core.service ${D}${systemd_system_unitdir}/nina-car-core.service
+    install -D -m 0644 ${UNPACKDIR}/nina.yaml ${D}${sysconfdir}/ivx/services.d/nina.yaml
 }
+
+# A question to her typed on a shell, for the emulator and the bench: in no product image.
+PACKAGES =+ "nina-car-try"
+FILES:nina-car-try = "${bindir}/nina-car-try"
+RDEPENDS:nina-car-try = "${PN}"
 
 USERADD_PACKAGES = "${PN}"
 USERADD_PARAM:${PN} = "--system --home-dir ${localstatedir}/lib/nina --no-create-home --shell ${base_sbindir}/nologin --user-group nina"
 SYSTEMD_SERVICE:${PN} = "nina-car-core.service"
-RDEPENDS:${PN} = "nina-car-rules ca-certificates"
+RDEPENDS:${PN} = "nina-car-rules ca-certificates pipewire pipewire-tools"
