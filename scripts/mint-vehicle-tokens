@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Give an image its own key for the KUKSA Databroker, and a token to each program that asks.
+
+    mint-vehicle-tokens ROOTFS IMAGE_NAME [--openssl PATH]
+
+A build machine's tool, run on the finished root filesystem. A package that may talk to the
+Databroker brings /etc/ivx/vehicle/NAME.scope: KUKSA scopes, one a line or several, '#' comments
+(the Vehicle Observer's comes from check_vehicle.py --scope). Here each becomes NAME.token beside
+it, readable by root only, and the .scope file goes. The key is made for this one image and never
+written outside a temporary directory: the image keeps its public half only, so AGL's published
+tokens, and another image's, are refused. Without any .scope file nobody can talk to the
+Databroker, which is what such an image wants.
+"""
+import argparse, base64, json, os, re, subprocess, sys, tempfile, time
+from pathlib import Path
+
+PUBLIC = "etc/kuksa-val/jwt.key.pub"
+SCOPES = "etc/ivx/vehicle"
+SCOPE = re.compile(r"(read|provide|actuate)(:[A-Z][A-Za-z0-9]*(\.([A-Z][A-Za-z0-9]*|\*))*)?")
+YEARS = 15  # a car has no trusted clock before it has a time source, and no way to renew
+
+
+def scopes_of(path):
+    words = [w for line in path.read_text().splitlines() for w in line.split("#")[0].split()]
+    bad = [w for w in words if not SCOPE.fullmatch(w)]
+    if bad or not words:
+        raise SystemExit(f"{path.name}: " + (f"not a scope: {', '.join(bad)}" if bad else "no scope"))
+    return sorted(set(words))
+
+
+def b64(data):
+    return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+
+def main(argv):
+    ask = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ask.add_argument("rootfs", type=Path)
+    ask.add_argument("image")
+    ask.add_argument("--openssl", default="openssl")
+    a = ask.parse_args(argv)
+    if not (a.rootfs / PUBLIC).is_file():
+        raise SystemExit(f"no {PUBLIC} in the image: the Databroker would trust no key, or another one")
+    wanted = {f: scopes_of(f) for f in sorted((a.rootfs / SCOPES).glob("*.scope"))}
+    now = int(time.time())
+    with tempfile.TemporaryDirectory() as tmp:
+        key = Path(tmp, "key")
+        run = lambda *c, **k: subprocess.run([a.openssl, *c], check=True, capture_output=True, **k).stdout
+        run("genrsa", "-out", str(key), "3072")
+        (a.rootfs / PUBLIC).write_bytes(run("rsa", "-in", str(key), "-pubout"))
+        for f, scopes in wanted.items():
+            claims = {"sub": f.stem, "iss": f"ivx-image {a.image}", "aud": ["kuksa.val"], "iat": now,
+                      "exp": now + YEARS * 31556952, "scope": " ".join(scopes)}
+            body = b".".join(b64(json.dumps(x, separators=(",", ":")).encode()) for x in ({"alg": "RS256", "typ": "JWT"}, claims))
+            token = f.with_suffix(".token")
+            token.unlink(missing_ok=True)
+            with open(os.open(token, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
+                out.write(body + b"." + b64(run("dgst", "-sha256", "-sign", str(key), input=body)))
+            f.unlink()
+            print(f"token {f.stem}: {len(scopes)} scopes" + ("" if len(scopes) > 4 else f" ({' '.join(scopes)})"))
+    print(f"a key of its own, {len(wanted)} tokens")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

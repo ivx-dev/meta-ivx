@@ -32,6 +32,16 @@ EOF
     [ $# -eq 0 ] || printf '  listing: {repo: %s, commit: %s}\n' "$1" "$2" >> $out
 }
 
+# The Databroker trusts a key made for this one image, and only packages that bring an
+# /etc/ivx/vehicle/NAME.scope get a token (IVX-VEH). AGL's published tokens open nothing.
+IVX_MINT = "${@os.path.normpath(d.getVar('IVX_LAYERDIR') + '/scripts/mint-vehicle-tokens')}"
+DEPENDS += "openssl-native"
+ROOTFS_POSTPROCESS_COMMAND:append = " ivx_vehicle_tokens;"
+ivx_vehicle_tokens() {
+    python3 ${IVX_MINT} ${IMAGE_ROOTFS} ${IMAGE_NAME} --openssl ${STAGING_BINDIR_NATIVE}/openssl
+}
+do_rootfs[file-checksums] += "${IVX_MINT}:True"
+
 # The SDK, for every target: IVX's tools, its Qt parts and Theia are built with it.
 # Dev packages only and no Flutter. On the host: protoc with the C++ gRPC generator,
 # Qt's own generators for Protobuf and gRPC, nanopb's (Python, on the build machine only), and Qt's shader compiler (its CMake files
