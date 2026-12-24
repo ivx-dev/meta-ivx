@@ -1,5 +1,6 @@
 SUMMARY = "Nina's rules for the car: the built image of her personality"
-DESCRIPTION = "What nina-car's README ('Her rules in the car') lists, and nothing else of domains/."
+DESCRIPTION = "Her image, and beside it every member's manifest and interfaces, which her core reads to open the \
+composition (timers, situations and the rest). Of her ontology her port's rows alone."
 HOMEPAGE = "https://github.com/nina-ai-dev/nina-car-personality-plugin"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=175792518e4ac015ab6696d16c4f607e"
@@ -21,8 +22,8 @@ do_install() {
     to=${D}${datadir}/nina/rules/personality
     install -d $to/domains/ontology/port
     install -m 0644 ${S}/plugin.yaml $to/
-    install -m 0644 ${S}/domains/composition.yaml ${S}/domains/image.golden $to/domains/
-    cp -r --no-preserve=ownership,mode ${S}/domains/build $to/domains/
+    # domains/ontology is a link into a checkout of nina-narratives: a car has the one file below.
+    tar -C ${S}/domains --exclude=./ontology -cf - . | tar -C $to/domains --no-same-owner --no-same-permissions -xf -
     install -m 0644 ${UNPACKDIR}/narratives/ontology/port/her.rows $to/domains/ontology/port/
 }
 FILES:${PN} = "${datadir}/nina"
