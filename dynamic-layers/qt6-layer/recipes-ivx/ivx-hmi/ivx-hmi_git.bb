@@ -34,7 +34,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
@@ -78,6 +78,12 @@ SUMMARY:ivx-plugin-narration = "What and why: what Nina did and the rule it came
 FILES:ivx-plugin-narration = "${datadir}/ivx/plugins/narration"
 RDEPENDS:ivx-plugin-narration = "ivx-system-ui nina-car-core"
 INSANE_SKIP:ivx-plugin-narration += "libdir"
+
+# YouTube's own player on a page, told who shows it by the System UI's IVX_PAGES_ADDRESS (ivx-hmi plugins/videos/README.md).
+SUMMARY:ivx-plugin-videos = "The IVX videos: process and view"
+FILES:ivx-plugin-videos = "${datadir}/ivx/plugins/videos ${libexecdir}/ivx/videos ${nonarch_libdir}/tmpfiles.d/ivx-plugin-videos.conf"
+RDEPENDS:ivx-plugin-videos = "ivx-system-ui ivx-audiod ca-certificates"
+INSANE_SKIP:ivx-plugin-videos += "libdir"
 
 # Nina serves these two as well; their panels are pages (web-view/1).
 SUMMARY:ivx-plugin-timers = "Nina's timers, the view"
