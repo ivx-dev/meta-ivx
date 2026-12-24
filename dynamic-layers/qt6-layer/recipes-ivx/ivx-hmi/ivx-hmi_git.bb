@@ -34,7 +34,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
@@ -66,6 +66,12 @@ SUMMARY:ivx-plugin-feeds = "The IVX news: process, view and Nina's part"
 FILES:ivx-plugin-feeds = "${datadir}/ivx/plugins/feeds ${libexecdir}/ivx/feeds ${nonarch_libdir}/tmpfiles.d/ivx-plugin-feeds.conf"
 RDEPENDS:ivx-plugin-feeds = "ivx-system-ui ca-certificates"
 INSANE_SKIP:ivx-plugin-feeds += "libdir"
+
+# It only reads the vehicle, by the Vehicle Observer; on a device without one it says so.
+SUMMARY:ivx-plugin-hvac = "The IVX climate: process, view and Nina's part"
+FILES:ivx-plugin-hvac = "${datadir}/ivx/plugins/hvac ${libexecdir}/ivx/hvac ${nonarch_libdir}/tmpfiles.d/ivx-plugin-hvac.conf"
+RDEPENDS:ivx-plugin-hvac = "ivx-system-ui"
+INSANE_SKIP:ivx-plugin-hvac += "libdir"
 INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
