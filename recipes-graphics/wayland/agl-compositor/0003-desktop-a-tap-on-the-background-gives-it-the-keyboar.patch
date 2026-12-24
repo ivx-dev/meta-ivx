@@ -1,0 +1,94 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ibnHatab <lib.aca55a@gmail.com>
+Date: Thu, 24 Dec 2026 16:04:31 +0200
+Subject: [PATCH] desktop: a tap on the background gives it the keyboard
+
+shell_set_background() replaces the committed handler by which libweston
+recognizes a desktop surface. A tap or click on the background therefore
+found no surface to activate: the shell client never got wl_keyboard.enter,
+and the window that was activated last kept the keyboard. Look the
+background up by our own handler, there and where the focused surface is
+deactivated, which would assert otherwise.
+
+Upstream-Status: Pending [carried and tested by IVX first; the owner offers it to AGL]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/compositor.c     |  2 +-
+ src/desktop.c        |  2 +-
+ src/ivi-compositor.h |  4 ++++
+ src/shell.c          | 18 ++++++++++++++++++
+ 4 files changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/src/compositor.c b/src/compositor.c
+index 1c43614..3db5483 100644
+--- a/src/compositor.c
++++ b/src/compositor.c
+@@ -1751,7 +1751,7 @@ activate_binding(struct weston_seat *seat,
+ 	focus_surface = focus_view->surface;
+ 	main_surface = weston_surface_get_main_surface(focus_surface);
+ 
+-	ivi_surface = to_ivi_surface(main_surface);
++	ivi_surface = ivi_shell_get_input_surface(main_surface);
+ 	if (!ivi_surface)
+ 		return;
+ 
+diff --git a/src/desktop.c b/src/desktop.c
+index 01a602d..2d7f5e7 100644
+--- a/src/desktop.c
++++ b/src/desktop.c
+@@ -109,7 +109,7 @@ ivi_shell_activate_surface(struct ivi_surface *ivi_surf,
+ 
+        if (ivi_seat->focused_surface) {
+                struct ivi_surface *current_focus =
+-                       get_ivi_shell_surface(ivi_seat->focused_surface);
++                       ivi_shell_get_input_surface(ivi_seat->focused_surface);
+                struct weston_desktop_surface *dsurface_focus;
+                assert(current_focus);
+ 
+diff --git a/src/ivi-compositor.h b/src/ivi-compositor.h
+index 553fb4e..983dcba 100644
+--- a/src/ivi-compositor.h
++++ b/src/ivi-compositor.h
+@@ -531,6 +531,10 @@ ivi_shell_finalize(struct ivi_compositor *ivi);
+ struct ivi_surface *
+ get_ivi_shell_surface(struct weston_surface *surface);
+ 
++/* as get_ivi_shell_surface(), and it finds the background's as well */
++struct ivi_surface *
++ivi_shell_get_input_surface(struct weston_surface *surface);
++
+ struct ivi_shell_seat *
+ get_ivi_shell_seat(struct weston_seat *seat);
+ 
+diff --git a/src/shell.c b/src/shell.c
+index dada478..c43f0eb 100644
+--- a/src/shell.c
++++ b/src/shell.c
+@@ -1184,6 +1184,24 @@ shell_ready(struct wl_client *client, struct wl_resource *shell_res)
+ 	}
+ }
+ 
++static void
++background_surface_committed(struct weston_surface *surface,
++			     struct weston_coord_surface new_origin);
++
++/* shell_set_background() replaces the committed handler by which libweston
++ * recognizes a desktop surface, so the background has to be looked up by ours. */
++struct ivi_surface *
++ivi_shell_get_input_surface(struct weston_surface *surface)
++{
++	if (surface->committed == background_surface_committed) {
++		struct ivi_output *output = surface->committed_private;
++
++		return output->background;
++	}
++
++	return get_ivi_shell_surface(surface);
++}
++
+ static void
+ background_surface_committed(struct weston_surface *surface, struct weston_coord_surface new_origin)
+ {
+-- 
+2.34.1
+
