@@ -1,11 +1,11 @@
 SUMMARY = "Nina's view in the car"
 DESCRIPTION = "nina-car: her face and her conversation in a window of her own, which the IVX System UI starts and \
 places (contract ivx.persona/1). It talks to her core on the core's Unix socket."
-HOMEPAGE = "https://github.com/nina-ai-dev/nina-car"
+HOMEPAGE = "https://github.com/ivx-dev/nina-car"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
-SRC_URI = "git://github.com/nina-ai-dev/nina-car.git;protocol=https;branch=main \
+SRC_URI = "git://github.com/ivx-dev/nina-car.git;protocol=https;branch=main \
            file://10-nina.conf"
 SRCREV = "b814417e1e28c8694f308ca6fea17a21c09bdb8b"
 PV = "0.1+git"

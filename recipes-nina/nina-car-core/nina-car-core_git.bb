@@ -2,10 +2,11 @@ SUMMARY = "Nina's core in the car"
 DESCRIPTION = "nina-car-core: her dialogue, her rules' runtime, her panel on a Unix socket and her port to the \
 car's plugins (Theia, TIPC 0xd0495305). A unit of its own and no child of Theia's supervisor: a plugin \
 that keeps dying, or the supervisor's restart, does not end her."
-HOMEPAGE = "https://github.com/nina-ai-dev/nina-car"
+HOMEPAGE = "https://github.com/ivx-dev/nina-car"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://src/${NINA_REPO}/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
+# Go's name for her module; where it is fetched from is SRC_URI's.
 NINA_REPO = "github.com/nina-ai-dev/nina-car"
 GO_IMPORT = "${NINA_REPO}/core"
 # gRPC alone, and none of the ready-made speech libraries (the car names no local wake word
@@ -15,7 +16,7 @@ NINA_TAGS = "-tags=grpc,nosherpa"
 GOBUILDFLAGS:append = " ${NINA_TAGS}"
 GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core ${GO_IMPORT}/cmd/nina-car-try"
 
-SRC_URI = "git://${NINA_REPO}.git;protocol=https;branch=main;destsuffix=${@os.path.basename(d.getVar('S'))}/src/${NINA_REPO} \
+SRC_URI = "git://github.com/ivx-dev/nina-car.git;protocol=https;branch=main;destsuffix=${@os.path.basename(d.getVar('S'))}/src/${NINA_REPO} \
            file://nina-car-core.service file://nina.yaml"
 SRCREV = "b814417e1e28c8694f308ca6fea17a21c09bdb8b"
 PV = "0.1+git"
