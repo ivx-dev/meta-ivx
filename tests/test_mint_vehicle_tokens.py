@@ -1,5 +1,5 @@
 """python3 -m unittest discover tests"""
-import base64, json, subprocess, tempfile, unittest
+import base64, json, os, subprocess, tempfile, unittest
 from pathlib import Path
 
 TOOL = Path(__file__).resolve().parents[1] / "scripts/mint-vehicle-tokens"
@@ -35,6 +35,18 @@ class Mint(unittest.TestCase):
                                              self.root / "s"], input=data, capture_output=True).returncode
         self.assertEqual(check(body), 0)
         self.assertNotEqual(check(body + b"x"), 0)
+
+    def test_a_group_of_the_image_may_read_its_token_and_a_missing_one_stops_the_build(self):
+        (self.scopes / "x.scope").write_text("group:reader\nread:Vehicle.Speed\n")
+        self.assertNotEqual(self.mint().returncode, 0)
+        self.assertEqual(self.public.read_text(), "published key")
+        (self.root / "etc/group").write_text(f"other:x:1:\nreader:x:{os.getgid()}:\n")
+        r = self.mint()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        seen = (self.scopes / "x.token").stat()
+        self.assertEqual((seen.st_mode & 0o777, seen.st_gid), (0o640, os.getgid()))
+        claims = json.loads(base64.urlsafe_b64decode((self.scopes / "x.token").read_bytes().split(b".")[1] + b"=="))
+        self.assertEqual(claims["scope"], "read:Vehicle.Speed")
 
     def test_every_image_has_another_key_and_no_private_one(self):
         self.mint()

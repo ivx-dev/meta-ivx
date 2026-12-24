@@ -6,7 +6,8 @@
 A build machine's tool, run on the finished root filesystem. A package that may talk to the
 Databroker brings /etc/ivx/vehicle/NAME.scope: KUKSA scopes, one a line or several, '#' comments
 (the Vehicle Observer's comes from check_vehicle.py --scope). Here each becomes NAME.token beside
-it, readable by root only, and the .scope file goes. The key is made for this one image and never
+it, readable by root only, or by the group too that a word "group:NAME" names (a program that
+is not root), and the .scope file goes. The key is made for this one image and never
 written outside a temporary directory: the image keeps its public half only, so AGL's published
 tokens, and another image's, are refused. Without any .scope file nobody can talk to the
 Databroker, which is what such an image wants.
@@ -22,10 +23,23 @@ YEARS = 15  # a car has no trusted clock before it has a time source, and no way
 
 def scopes_of(path):
     words = [w for line in path.read_text().splitlines() for w in line.split("#")[0].split()]
+    groups = [w[6:] for w in words if w.startswith("group:")]
+    words = [w for w in words if not w.startswith("group:")]
+    if len(groups) > 1:
+        raise SystemExit(f"{path.name}: more than one group")
     bad = [w for w in words if not SCOPE.fullmatch(w)]
     if bad or not words:
         raise SystemExit(f"{path.name}: " + (f"not a scope: {', '.join(bad)}" if bad else "no scope"))
-    return sorted(set(words))
+    return sorted(set(words)), groups[0] if groups else None
+
+
+def gid_of(rootfs, name):
+    """The image's own number for the group, not the build machine's."""
+    file = rootfs / "etc/group"
+    for line in file.read_text().splitlines() if file.is_file() else []:
+        if line.split(":")[0] == name:
+            return int(line.split(":")[2])
+    raise SystemExit(f"no group {name} in the image: its program could not read its token")
 
 
 def b64(data):
@@ -41,13 +55,14 @@ def main(argv):
     if not (a.rootfs / PUBLIC).is_file():
         raise SystemExit(f"no {PUBLIC} in the image: the Databroker would trust no key, or another one")
     wanted = {f: scopes_of(f) for f in sorted((a.rootfs / SCOPES).glob("*.scope"))}
+    gids = {f: gid_of(a.rootfs, group) for f, (_, group) in wanted.items() if group}
     now = int(time.time())
     with tempfile.TemporaryDirectory() as tmp:
         key = Path(tmp, "key")
         run = lambda *c, **k: subprocess.run([a.openssl, *c], check=True, capture_output=True, **k).stdout
         run("genrsa", "-out", str(key), "3072")
         (a.rootfs / PUBLIC).write_bytes(run("rsa", "-in", str(key), "-pubout"))
-        for f, scopes in wanted.items():
+        for f, (scopes, _) in wanted.items():
             claims = {"sub": f.stem, "iss": f"ivx-image {a.image}", "aud": ["kuksa.val"], "iat": now,
                       "exp": now + YEARS * 31556952, "scope": " ".join(scopes)}
             body = b".".join(b64(json.dumps(x, separators=(",", ":")).encode()) for x in ({"alg": "RS256", "typ": "JWT"}, claims))
@@ -55,6 +70,9 @@ def main(argv):
             token.unlink(missing_ok=True)
             with open(os.open(token, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
                 out.write(body + b"." + b64(run("dgst", "-sha256", "-sign", str(key), input=body)))
+            if f in gids:
+                os.chown(token, -1, gids[f])
+                token.chmod(0o640)
             f.unlink()
             print(f"token {f.stem}: {len(scopes)} scopes" + ("" if len(scopes) > 4 else f" ({' '.join(scopes)})"))
     print(f"a key of its own, {len(wanted)} tokens")
