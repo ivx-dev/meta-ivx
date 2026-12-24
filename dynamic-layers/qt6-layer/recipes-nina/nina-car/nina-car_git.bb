@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 SRC_URI = "git://github.com/nina-ai-dev/nina-car.git;protocol=https;branch=main \
            file://10-nina.conf"
-SRCREV = "65cbd4400dda158c76fd4fdaec61861127131572"
+SRCREV = "fde8a9274af3b2c369b1118465dc4de9dfe88326"
 PV = "0.1+git"
 
 inherit qt6-cmake
