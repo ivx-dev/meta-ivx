@@ -19,11 +19,14 @@ ivx_platform_yaml() {
     qt=$(basename ${IMAGE_ROOTFS}${libdir}/libQt6Core.so.6.*.*)
     out=${IMAGE_ROOTFS}${sysconfdir}/ivx/platform.yaml
     install -d ${IMAGE_ROOTFS}${sysconfdir}/ivx
+    # A plugin whose panels are pages runs only where the web engine is.
+    web=
+    [ ! -e ${IMAGE_ROOTFS}${libdir}/libQt6WebEngineQuick.so.6 ] || web=', web-view/1'
     cat > $out <<EOF
 build: ${IMAGE_NAME}
 machine: ${TARGET_ARCH}
 qt: ${qt#libQt6Core.so.}
-facilities: [ivx-view/1, ivx-view/2, audio-focus/1]
+facilities: [ivx-view/1, ivx-view/2, audio-focus/1${web}]
 EOF
     [ "${IVX_PLUGIN_INSTALL}" = 1 ] || return 0
     install -d ${IMAGE_ROOTFS}${localstatedir}/lib/ivx/plugins

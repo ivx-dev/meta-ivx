@@ -9,7 +9,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=175792518e4ac015ab6696d16c4f607e"
 SRC_URI = "git://github.com/nina-ai-dev/nina-car-personality-plugin.git;protocol=https;branch=main;name=personality \
            git://github.com/nina-ai-dev/nina-narratives.git;protocol=https;branch=main;name=narratives;destsuffix=narratives"
 SRCREV_personality = "da9729774d666d413f97e843667d4dc699bbc449"
-SRCREV_narratives = "84b6352aa8c4f5814687e8454fe8908417b136d3"
+SRCREV_narratives = "9cd5de3bf112c0e30cf547e6063eaad0d47d2012"
 SRCREV_FORMAT = "personality_narratives"
 PV = "0.1+git"
 
