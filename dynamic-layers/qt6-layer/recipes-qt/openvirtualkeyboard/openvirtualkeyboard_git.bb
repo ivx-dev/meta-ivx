@@ -5,7 +5,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=7e58cfb865d7f73f2c888b3f4d91591f"
 
 SRC_URI = "git://github.com/ivx-dev/OpenVirtualKeyboard.git;protocol=https;branch=main \
            file://keyboard.conf"
-SRCREV = "36931a22fe5a7692d99a0c75761ba988e4d9e87a"
+SRCREV = "f362012c31420f8c7991f803a16cc2ca7d95770b"
 PV = "0.1+git"
 
 inherit qt6-cmake
