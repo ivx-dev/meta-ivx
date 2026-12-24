@@ -17,6 +17,9 @@ DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools
            theia-node artheia-native nanopb-generator-native protobuf-native nanopb-runtime \
            curl nlohmann-json expat"
 EXTRA_OECMAKE += "-DIVX_THEIA=ON"
+# pane: the left pane under its rules (ivx-hmi experience/rules), with their engine. Off as it stands.
+PACKAGECONFIG ??= ""
+PACKAGECONFIG[pane] = "-DIVX_PANE_RULES=ON,-DIVX_PANE_RULES=OFF,metis-rt"
 
 do_configure:append() {
     grep -q 'IVX_AGL_PROTOCOLS_FOUND:INTERNAL=1' ${B}/CMakeCache.txt || \
@@ -37,7 +40,8 @@ do_install:append() {
 PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
-FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
+FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
+                       ${datadir}/ivx/experience.rules"
 CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env"
 # qtimageformats: the cards' grounds are WebP pictures
 RDEPENDS:ivx-system-ui = "agl-compositor ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
