@@ -17,7 +17,7 @@ GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core ${GO_IMPORT}/cmd/nina-
 
 SRC_URI = "git://${NINA_REPO}.git;protocol=https;branch=main;destsuffix=${@os.path.basename(d.getVar('S'))}/src/${NINA_REPO} \
            file://nina-car-core.service file://nina.yaml"
-SRCREV = "fde8a9274af3b2c369b1118465dc4de9dfe88326"
+SRCREV = "070e8431e0894b5ceeab2f49c3b519103dd8f9d4"
 PV = "0.1+git"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
