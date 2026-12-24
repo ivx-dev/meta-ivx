@@ -34,7 +34,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
@@ -72,6 +72,12 @@ SUMMARY:ivx-plugin-hvac = "The IVX climate: process, view and Nina's part"
 FILES:ivx-plugin-hvac = "${datadir}/ivx/plugins/hvac ${libexecdir}/ivx/hvac ${nonarch_libdir}/tmpfiles.d/ivx-plugin-hvac.conf"
 RDEPENDS:ivx-plugin-hvac = "ivx-system-ui"
 INSANE_SKIP:ivx-plugin-hvac += "libdir"
+
+# Its node is in Nina's process (served_by: nina), so it has a view alone. Needs nina-car 48822e4 or later.
+SUMMARY:ivx-plugin-narration = "What and why: what Nina did and the rule it came from, the view"
+FILES:ivx-plugin-narration = "${datadir}/ivx/plugins/narration"
+RDEPENDS:ivx-plugin-narration = "ivx-system-ui nina-car-core"
+INSANE_SKIP:ivx-plugin-narration += "libdir"
 INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
