@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: IVX <ivx@example.invalid>
+Date: Thu, 24 Dec 2026 16:34:18 +0200
+Subject: [PATCH] input/curl: "Accept-Ranges: none" is not seekable
+
+The mere presence of the header made a stream seekable, but "none" says that the
+server supports no ranges (RFC 9110, 14.3). The mpg123 decoder then forces libmpg123
+to seek, which fails: "mpg123_getformat() failed", "unrecognized file".
+
+Shown: mpd 0.24.9 on the emulator image, http://icecast.radiofrance.fr/fip-midfi.mp3,
+and the same bytes served with and without the header. With this: both play.
+
+Upstream-Status: Pending [carried by IVX, not sent]
+---
+ src/input/plugins/CurlInputPlugin.cxx | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/input/plugins/CurlInputPlugin.cxx b/src/input/plugins/CurlInputPlugin.cxx
+index b3a4e45b2..8e7d78902 100644
+--- a/src/input/plugins/CurlInputPlugin.cxx
++++ b/src/input/plugins/CurlInputPlugin.cxx
+@@ -276,7 +276,9 @@ CurlInputStream::OnHeaders(unsigned status,
+ 		return;
+ 	}
+ 
+-	if (headers.find("accept-ranges") != headers.end())
++	/* "none" is how a server says that it does not support ranges */
++	if (const auto ranges = headers.find("accept-ranges");
++	    ranges != headers.end() && ranges->second != "none")
+ 		seekable = true;
+ 
+ 	auto i = headers.find("content-length");
+-- 
+2.34.1
+

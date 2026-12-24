@@ -12,6 +12,8 @@ EXTRA_OEMESON += "-Dcurl=enabled"
 # a radio station's address has none.
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI += "file://0001-mpg123-declare-audio-mpeg.patch"
+# A server that says "Accept-Ranges: none" (Radio France) was taken for one that can seek, and did not play.
+SRC_URI += "file://0002-input-curl-Accept-Ranges-none-is-not-seekable.patch"
 # The platform's table of system parts: a plugin that names mpd fits this device.
 SRC_URI += "file://ivx-service.yaml"
 do_install:append() {
