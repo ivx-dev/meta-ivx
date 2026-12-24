@@ -16,6 +16,9 @@ EnvironmentFile=/etc/ivx/system-ui.env
 ExecStart=/usr/bin/ivx-system-ui
 Restart=always
 RestartSec=1
+# A web card's page is a process of this unit. When the kernel ends it for want of memory the shell
+# stays and loads the page again; systemd's own rule would stop the whole screen.
+OOMPolicy=continue
 
 [Install]
 WantedBy=graphical.target
