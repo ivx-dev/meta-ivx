@@ -20,6 +20,8 @@ EXTRA_OECMAKE += "-DIVX_THEIA=ON"
 # pane: the left pane under its rules (ivx-hmi experience/rules), with their engine. Off as it stands.
 PACKAGECONFIG ??= ""
 PACKAGECONFIG[pane] = "-DIVX_PANE_RULES=ON,-DIVX_PANE_RULES=OFF,metis-rt"
+# screen: Nina brings an application onto the screen by a word (package ivx-plugin-screen). Off as it stands.
+PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
 
 do_configure:append() {
     grep -q 'IVX_AGL_PROTOCOLS_FOUND:INTERNAL=1' ${B}/CMakeCache.txt || \
@@ -37,7 +39,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
@@ -102,6 +104,10 @@ SUMMARY:ivx-plugin-settings = "Nina's settings, the view"
 FILES:ivx-plugin-settings = "${datadir}/ivx/plugins/settings"
 RDEPENDS:ivx-plugin-settings = "ivx-system-ui nina-car-core"
 INSANE_SKIP:ivx-plugin-settings += "libdir"
+# No view and no process: its node is the System UI's, the package is Nina's part.
+SUMMARY:ivx-plugin-screen = "Nina's word for what stands on the screen"
+FILES:ivx-plugin-screen = "${datadir}/ivx/plugins/screen"
+RDEPENDS:ivx-plugin-screen = "ivx-system-ui nina-car-core"
 INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
