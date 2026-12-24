@@ -34,7 +34,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service"
@@ -85,11 +85,15 @@ FILES:ivx-plugin-videos = "${datadir}/ivx/plugins/videos ${libexecdir}/ivx/video
 RDEPENDS:ivx-plugin-videos = "ivx-system-ui ivx-audiod ca-certificates"
 INSANE_SKIP:ivx-plugin-videos += "libdir"
 
-# Nina serves these two as well; their panels are pages (web-view/1).
+# Nina serves these three as well; their panels are pages (web-view/1).
 SUMMARY:ivx-plugin-timers = "Nina's timers, the view"
 FILES:ivx-plugin-timers = "${datadir}/ivx/plugins/timers"
 RDEPENDS:ivx-plugin-timers = "ivx-system-ui nina-car-core"
 INSANE_SKIP:ivx-plugin-timers += "libdir"
+SUMMARY:ivx-plugin-agenda = "Nina's agenda, the view"
+FILES:ivx-plugin-agenda = "${datadir}/ivx/plugins/agenda"
+RDEPENDS:ivx-plugin-agenda = "ivx-system-ui nina-car-core"
+INSANE_SKIP:ivx-plugin-agenda += "libdir"
 SUMMARY:ivx-plugin-settings = "Nina's settings, the view"
 FILES:ivx-plugin-settings = "${datadir}/ivx/plugins/settings"
 RDEPENDS:ivx-plugin-settings = "ivx-system-ui nina-car-core"
