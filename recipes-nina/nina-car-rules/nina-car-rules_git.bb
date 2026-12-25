@@ -5,12 +5,12 @@ HOMEPAGE = "https://github.com/ivx-dev/nina-car-personality-plugin"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=175792518e4ac015ab6696d16c4f607e"
 
-# The two belong together: her.rows is of the nina-narratives that the image was built from
-# (nina-car's PIN_CAR_PERSONALITY and PIN_NARRATIVES).
+# The two belong together: her.rows is of the nina-narratives that the image was built from.
+require nina-car-rules-pins.inc
 SRC_URI = "git://github.com/ivx-dev/nina-car-personality-plugin.git;protocol=https;branch=main;name=personality \
            git://github.com/nina-ai-dev/nina-narratives.git;protocol=https;branch=main;name=narratives;destsuffix=narratives"
-SRCREV_personality = "da9729774d666d413f97e843667d4dc699bbc449"
-SRCREV_narratives = "9cd5de3bf112c0e30cf547e6063eaad0d47d2012"
+SRCREV_personality = "${NINA_CAR_PERSONALITY}"
+SRCREV_narratives = "${NINA_NARRATIVES}"
 SRCREV_FORMAT = "personality_narratives"
 PV = "0.1+git"
 

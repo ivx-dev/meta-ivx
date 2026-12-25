@@ -22,6 +22,7 @@ SRCREV = "c3deec8b0bcd8f12009dfd1f92e0a08300490ce3"
 PV = "0.1+git"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
+require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
 
 inherit go-mod go-mod-update-modules systemd useradd
 
@@ -29,6 +30,13 @@ DEPENDS = "metis-rt"
 # Go's own library is in the program: she is the only Go program with it.
 GO_DYNLINK = ""
 GO_LINKSHARED = ""
+
+# An image was once built with rules of another ontology than hers: she did not start in it (25 December 2026).
+do_configure:append() {
+    pins=${S}/src/${NINA_REPO}/.github/workflows/ci.yml
+    grep -q "PIN_CAR_PERSONALITY: ${NINA_CAR_PERSONALITY}$" $pins && grep -q "PIN_NARRATIVES: ${NINA_NARRATIVES}$" $pins ||
+        bbfatal "nina-car-rules-pins.inc is not what nina-car ${SRCREV} was made with: $(grep -E 'PIN_(CAR_PERSONALITY|NARRATIVES)' $pins | tr '\n' ' ')"
+}
 
 do_install:append() {
     # Her program only: no Go sources in the image or its development package.
