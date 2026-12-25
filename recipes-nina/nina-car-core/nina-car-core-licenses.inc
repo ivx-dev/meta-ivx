@@ -21,8 +21,8 @@ LIC_FILES_CHKSUM += "\
     file://pkg/mod/github.com/maxhawkins/go-webrtcvad@v0.0.0-20210121163624-be60036f3083/LICENSE;md5=eef4e5b4a6de71bc6925ce2397890f60;spdx=MIT \
     file://pkg/mod/github.com/metis-lang-dev/metis-runtime@v0.1.1-0.20261224081731-8179fbd097b8/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57;spdx=Apache-2.0 \
     file://pkg/mod/github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go@v0.0.0-20261222125000-42df96947e29/LICENSE;md5=86d3f3a95c324c9479bd8986968f4327;spdx=Apache-2.0 \
-    file://pkg/mod/github.com/nina-ai-dev/fsttm-live@v0.0.0-20261225075944-7b987659bb08/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57;spdx=Apache-2.0 \
-    file://pkg/mod/github.com/nina-ai-dev/nina-core@v0.0.0-20261225074242-ba0625289523/LICENSE;md5=175792518e4ac015ab6696d16c4f607e;spdx=Apache-2.0 \
+    file://pkg/mod/github.com/nina-ai-dev/fsttm-live@v0.0.0-20261225084446-7d712bc18e36/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57;spdx=Apache-2.0 \
+    file://pkg/mod/github.com/nina-ai-dev/nina-core@v0.0.0-20261225091850-51db545d4714/LICENSE;md5=175792518e4ac015ab6696d16c4f607e;spdx=Apache-2.0 \
     file://pkg/mod/github.com/perotheia/theia/go@v0.0.0-20261223153736-7b160e820482/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57;spdx=Apache-2.0 \
     file://pkg/mod/github.com/remyoudompheng/bigfft@v0.0.0-20230129092748-24d4a6f8daec/LICENSE;md5=591778525c869cdde0ab5a1bf283cd81;spdx=BSD-3-Clause \
     file://pkg/mod/github.com/skip2/go-qrcode@v0.0.0-20200617195104-da1b6568686e/LICENSE;md5=515c25e1450ede2834397875c18439d4;spdx=MIT \
