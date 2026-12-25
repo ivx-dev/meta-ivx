@@ -54,28 +54,32 @@ RDEPENDS:ivx-audiod = "pipewire wireplumber-config-ivx-aud"
 SYSTEMD_SERVICE:ivx-audiod = "ivx-audiod.service"
 
 # A plugin of the image: its folder (plugin.yaml, view, Nina's part) and its process, of one
-# build. Theia's supervisor starts the process: the entry is in the image's executor tree.
+# build. Theia's supervisor starts the process: the package brings its file of the tree (ivx-hmi plugins/tree.cmake).
 SUMMARY:ivx-plugin-web-radio = "The IVX web radio: process, view and Nina's part"
-FILES:ivx-plugin-web-radio = "${datadir}/ivx/plugins/web-radio ${libexecdir}/ivx/web-radio ${nonarch_libdir}/tmpfiles.d/ivx-plugin-web-radio.conf"
+FILES:ivx-plugin-web-radio = "${datadir}/ivx/plugins/web-radio ${libexecdir}/ivx/web-radio ${nonarch_libdir}/tmpfiles.d/ivx-plugin-web-radio.conf \
+                            ${nonarch_libdir}/theia/tree.d/ivx-web-radio.json"
 RDEPENDS:ivx-plugin-web-radio = "ivx-system-ui ivx-audiod mpd"
 # A plugin's view is in the plugin's folder (ivi-core/README.md), not below libdir.
 INSANE_SKIP:ivx-plugin-web-radio += "libdir"
 
 # It asks nobody and sends nothing before a person's yes in its panel.
 SUMMARY:ivx-plugin-weather = "The IVX weather: process, view and Nina's part"
-FILES:ivx-plugin-weather = "${datadir}/ivx/plugins/weather ${libexecdir}/ivx/weather ${nonarch_libdir}/tmpfiles.d/ivx-plugin-weather.conf"
+FILES:ivx-plugin-weather = "${datadir}/ivx/plugins/weather ${libexecdir}/ivx/weather ${nonarch_libdir}/tmpfiles.d/ivx-plugin-weather.conf \
+                            ${nonarch_libdir}/theia/tree.d/ivx-weather.json"
 RDEPENDS:ivx-plugin-weather = "ivx-system-ui ca-certificates"
 INSANE_SKIP:ivx-plugin-weather += "libdir"
 
 # Its publishers are the demonstration's choice (ivx-hmi plugins/feeds/README.md).
 SUMMARY:ivx-plugin-feeds = "The IVX news: process, view and Nina's part"
-FILES:ivx-plugin-feeds = "${datadir}/ivx/plugins/feeds ${libexecdir}/ivx/feeds ${nonarch_libdir}/tmpfiles.d/ivx-plugin-feeds.conf"
+FILES:ivx-plugin-feeds = "${datadir}/ivx/plugins/feeds ${libexecdir}/ivx/feeds ${nonarch_libdir}/tmpfiles.d/ivx-plugin-feeds.conf \
+                            ${nonarch_libdir}/theia/tree.d/ivx-feeds.json"
 RDEPENDS:ivx-plugin-feeds = "ivx-system-ui ca-certificates"
 INSANE_SKIP:ivx-plugin-feeds += "libdir"
 
 # It only reads the vehicle, by the Vehicle Observer; on a device without one it says so.
 SUMMARY:ivx-plugin-hvac = "The IVX climate: process, view and Nina's part"
-FILES:ivx-plugin-hvac = "${datadir}/ivx/plugins/hvac ${libexecdir}/ivx/hvac ${nonarch_libdir}/tmpfiles.d/ivx-plugin-hvac.conf"
+FILES:ivx-plugin-hvac = "${datadir}/ivx/plugins/hvac ${libexecdir}/ivx/hvac ${nonarch_libdir}/tmpfiles.d/ivx-plugin-hvac.conf \
+                            ${nonarch_libdir}/theia/tree.d/ivx-hvac.json"
 RDEPENDS:ivx-plugin-hvac = "ivx-system-ui"
 INSANE_SKIP:ivx-plugin-hvac += "libdir"
 
@@ -87,7 +91,8 @@ INSANE_SKIP:ivx-plugin-narration += "libdir"
 
 # YouTube's own player on a page, told who shows it by the System UI's IVX_PAGES_ADDRESS (ivx-hmi plugins/videos/README.md).
 SUMMARY:ivx-plugin-videos = "The IVX videos: process and view"
-FILES:ivx-plugin-videos = "${datadir}/ivx/plugins/videos ${libexecdir}/ivx/videos ${nonarch_libdir}/tmpfiles.d/ivx-plugin-videos.conf"
+FILES:ivx-plugin-videos = "${datadir}/ivx/plugins/videos ${libexecdir}/ivx/videos ${nonarch_libdir}/tmpfiles.d/ivx-plugin-videos.conf \
+                            ${nonarch_libdir}/theia/tree.d/ivx-videos.json"
 RDEPENDS:ivx-plugin-videos = "ivx-system-ui ivx-audiod ca-certificates"
 INSANE_SKIP:ivx-plugin-videos += "libdir"
 
