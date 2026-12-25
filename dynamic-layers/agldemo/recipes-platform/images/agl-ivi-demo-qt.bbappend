@@ -35,6 +35,15 @@ EOF
     [ $# -eq 0 ] || printf '  listing: {repo: %s, commit: %s}\n' "$1" "$2" >> $out
 }
 
+# The plugins as IVI Core will read them, held against each other before the image is made: two of one id or one QML module, a
+# manifest it would refuse, a half of nina/ missing. The installer's own check, as a program of the build machine.
+DEPENDS += "ivx-plugin-tool-native"
+ROOTFS_POSTPROCESS_COMMAND:append = " ivx_plugins_check;"
+ivx_plugins_check() {
+    out=$(${STAGING_BINDIR_NATIVE}/ivx-plugin check ${IMAGE_ROOTFS} 2>&1) || bbfatal "the image's plugins: $out"
+    bbnote "$out"
+}
+
 # The Databroker trusts a key made for this one image, and only packages that bring an
 # /etc/ivx/vehicle/NAME.scope get a token (IVX-VEH). AGL's published tokens open nothing.
 IVX_MINT = "${@os.path.normpath(d.getVar('IVX_LAYERDIR') + '/scripts/mint-vehicle-tokens')}"
