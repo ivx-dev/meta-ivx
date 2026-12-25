@@ -18,7 +18,7 @@ GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core ${GO_IMPORT}/cmd/nina-
 
 SRC_URI = "git://github.com/ivx-dev/nina-car.git;protocol=https;branch=main;destsuffix=${@os.path.basename(d.getVar('S'))}/src/${NINA_REPO} \
            file://nina-car-core.service file://nina.yaml"
-SRCREV = "c3deec8b0bcd8f12009dfd1f92e0a08300490ce3"
+SRCREV = "${NINA_CAR}"
 PV = "0.1+git"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
@@ -54,3 +54,4 @@ USERADD_PACKAGES = "${PN}"
 USERADD_PARAM:${PN} = "--system --home-dir ${localstatedir}/lib/nina --no-create-home --shell ${base_sbindir}/nologin --user-group nina"
 SYSTEMD_SERVICE:${PN} = "nina-car-core.service"
 RDEPENDS:${PN} = "nina-car-rules ca-certificates pipewire pipewire-tools"
+RPROVIDES:${PN} += "ivx-nina-base (= ${NINA_CAR})"

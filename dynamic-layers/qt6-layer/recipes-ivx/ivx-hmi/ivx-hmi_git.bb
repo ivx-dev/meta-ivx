@@ -116,3 +116,15 @@ RDEPENDS:ivx-plugin-screen = "ivx-system-ui nina-car-core"
 INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
+
+# Each plugin asks for exactly the System UI of its own build, and for exactly the core of Nina that it was built for, where
+# it needs her (classes-recipe/ivx-plugin.bbclass says why).
+require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
+RPROVIDES:ivx-system-ui += "ivx-base (= ${SRCREV})"
+python () {
+    for package in d.getVar("PACKAGES").split():
+        if package.startswith("ivx-plugin-"):
+            d.appendVar("RDEPENDS:" + package, " ivx-base (= ${SRCREV})")
+            if "nina-car-core" in d.getVar("RDEPENDS:" + package).split():
+                d.appendVar("RDEPENDS:" + package, " ivx-nina-base (= ${NINA_CAR})")
+}

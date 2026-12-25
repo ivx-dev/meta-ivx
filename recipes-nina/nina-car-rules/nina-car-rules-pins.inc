@@ -3,3 +3,5 @@
 # nina-car-core, whose build compares them and stops when one is another.
 NINA_CAR_PERSONALITY = "7b87908c463834fcc3e06e9643b5b0b23957df84"
 NINA_NARRATIVES = "06eacc96d6400cbac3883b7784d6c29e65d5fbb2"
+# nina-car's own commit: what was built for her asks for exactly this one (ivx-nina-base).
+NINA_CAR = "c3deec8b0bcd8f12009dfd1f92e0a08300490ce3"
