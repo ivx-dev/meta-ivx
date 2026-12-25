@@ -5,5 +5,5 @@ LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 SRC_URI = "git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main"
-SRCREV = "7887383d976d60caf301fefdfa906baf62fa9674"
+SRCREV = "5acc88fdcacf186a7a3450502e9ef475e4e328aa"
 PV = "0.1+git"
