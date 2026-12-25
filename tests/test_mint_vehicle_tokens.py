@@ -16,8 +16,8 @@ class Mint(unittest.TestCase):
         self.public.parent.mkdir()
         self.public.write_text("published key")
 
-    def mint(self):
-        return subprocess.run([TOOL, self.root, "image-1"], capture_output=True, text=True)
+    def mint(self, *more):
+        return subprocess.run([TOOL, self.root, "image-1", *more], capture_output=True, text=True)
 
     def test_a_token_verifies_with_the_images_key_and_says_what_was_asked(self):
         (self.scopes / "observer.scope").write_text("# speed\nread:Vehicle.Speed\nread:Vehicle.Cabin.Row2.X\n")
@@ -55,6 +55,16 @@ class Mint(unittest.TestCase):
         self.assertNotEqual(first, self.public.read_text())
         for f in self.root.rglob("*"):
             self.assertFalse(f.is_file() and b"PRIVATE" in f.read_bytes(), f)
+
+    def test_a_car_that_updates_its_plugins_keeps_the_key_for_root_only(self):
+        r = self.mint("--keep-key")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        key = self.root / "etc/kuksa-val/jwt.key"
+        self.assertEqual(key.stat().st_mode & 0o777, 0o600)
+        public = subprocess.run(["openssl", "rsa", "-in", key, "-pubout"], capture_output=True, text=True).stdout
+        self.assertEqual(public, self.public.read_text())
+        self.mint()
+        self.assertFalse(key.exists())
 
     def test_a_wrong_scope_or_an_empty_file_stops_the_build_and_changes_nothing(self):
         for text in ("write:Vehicle.Speed", "read:", "read:vehicle.speed", "# nothing\n"):

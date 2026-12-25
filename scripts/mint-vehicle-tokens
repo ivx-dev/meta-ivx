@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Give an image its own key for the KUKSA Databroker, and a token to each program that asks.
 
-    mint-vehicle-tokens ROOTFS IMAGE_NAME [--openssl PATH]
+    mint-vehicle-tokens ROOTFS IMAGE_NAME [--openssl PATH] [--keep-key]
 
 A build machine's tool, run on the finished root filesystem. A package that may talk to the
 Databroker brings /etc/ivx/vehicle/NAME.scope: KUKSA scopes, one a line or several, '#' comments
@@ -11,11 +11,17 @@ is not root), and the .scope file goes. The key is made for this one image and n
 written outside a temporary directory: the image keeps its public half only, so AGL's published
 tokens, and another image's, are refused. Without any .scope file nobody can talk to the
 Databroker, which is what such an image wants.
+
+--keep-key leaves the private half in the image too, as etc/kuksa-val/jwt.key for root only: a car whose
+plugins are updated without a new image makes their tokens itself (the update module ivx-bundle), so that a
+plugin has the rights that its own .scope files name. Such an image is a secret, and whoever is root on that
+car can give itself any right on the vehicle.
 """
 import argparse, base64, json, os, re, subprocess, sys, tempfile, time
 from pathlib import Path
 
 PUBLIC = "etc/kuksa-val/jwt.key.pub"
+PRIVATE = "etc/kuksa-val/jwt.key"
 SCOPES = "etc/ivx/vehicle"
 SCOPE = re.compile(r"(read|provide|actuate)(:[A-Z][A-Za-z0-9]*(\.([A-Z][A-Za-z0-9]*|\*))*)?")
 YEARS = 15  # a car has no trusted clock before it has a time source, and no way to renew
@@ -51,6 +57,7 @@ def main(argv):
     ask.add_argument("rootfs", type=Path)
     ask.add_argument("image")
     ask.add_argument("--openssl", default="openssl")
+    ask.add_argument("--keep-key", action="store_true")
     a = ask.parse_args(argv)
     if not (a.rootfs / PUBLIC).is_file():
         raise SystemExit(f"no {PUBLIC} in the image: the Databroker would trust no key, or another one")
@@ -62,6 +69,10 @@ def main(argv):
         run = lambda *c, **k: subprocess.run([a.openssl, *c], check=True, capture_output=True, **k).stdout
         run("genrsa", "-out", str(key), "3072")
         (a.rootfs / PUBLIC).write_bytes(run("rsa", "-in", str(key), "-pubout"))
+        (a.rootfs / PRIVATE).unlink(missing_ok=True)
+        if a.keep_key:
+            with open(os.open(a.rootfs / PRIVATE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
+                out.write(key.read_bytes())
         for f, (scopes, _) in wanted.items():
             claims = {"sub": f.stem, "iss": f"ivx-image {a.image}", "aud": ["kuksa.val"], "iat": now,
                       "exp": now + YEARS * 31556952, "scope": " ".join(scopes)}
@@ -75,7 +86,7 @@ def main(argv):
                 token.chmod(0o640)
             f.unlink()
             print(f"token {f.stem}: {len(scopes)} scopes" + ("" if len(scopes) > 4 else f" ({' '.join(scopes)})"))
-    print(f"a key of its own, {len(wanted)} tokens")
+    print(f"a key of its own{', kept in the image' if a.keep_key else ''}, {len(wanted)} tokens")
 
 
 if __name__ == "__main__":

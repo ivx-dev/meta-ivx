@@ -46,11 +46,14 @@ ivx_plugins_check() {
 
 # The Databroker trusts a key made for this one image, and only packages that bring an
 # /etc/ivx/vehicle/NAME.scope get a token (IVX-VEH). AGL's published tokens open nothing.
+# 1: the image keeps the key, for a car that makes the tokens of its updated plugins itself (ivx-bundle). It is a secret then.
+IVX_VEHICLE_KEY_ON_UNIT ??= "0"
 IVX_MINT = "${@os.path.normpath(d.getVar('IVX_LAYERDIR') + '/scripts/mint-vehicle-tokens')}"
 DEPENDS += "openssl-native"
 ROOTFS_POSTPROCESS_COMMAND:append = " ivx_vehicle_tokens;"
 ivx_vehicle_tokens() {
-    python3 ${IVX_MINT} ${IMAGE_ROOTFS} ${IMAGE_NAME} --openssl ${STAGING_BINDIR_NATIVE}/openssl
+    python3 ${IVX_MINT} ${IMAGE_ROOTFS} ${IMAGE_NAME} --openssl ${STAGING_BINDIR_NATIVE}/openssl \
+        ${@'--keep-key' if d.getVar('IVX_VEHICLE_KEY_ON_UNIT') == '1' else ''}
 }
 do_rootfs[file-checksums] += "${IVX_MINT}:True"
 
