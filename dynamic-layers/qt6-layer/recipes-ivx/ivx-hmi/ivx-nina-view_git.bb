@@ -1,18 +1,13 @@
 SUMMARY = "Nina's view in the car"
-DESCRIPTION = "nina-car: her face and her conversation in a window of her own, which the IVX System UI starts and \
+DESCRIPTION = "ivx-hmi's nina-qt: her face and her conversation in a window of her own, which the IVX System UI starts and \
 places (contract ivx.persona/1). It talks to her core on the core's Unix socket."
-HOMEPAGE = "https://github.com/ivx-dev/nina-car"
-LICENSE = "Apache-2.0"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
+require ivx-hmi-source.inc
 
-SRC_URI = "git://github.com/ivx-dev/nina-car.git;protocol=https;branch=main \
-           file://10-nina.conf"
-SRCREV = "58f064576bd4346f0915772c4f53cc58416ebd3c"
-PV = "0.1+git"
+SRC_URI += "file://10-nina.conf"
 
 inherit qt6-cmake
 
-OECMAKE_SOURCEPATH = "${S}/qt"
+OECMAKE_SOURCEPATH = "${S}/nina-qt/qt"
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools qtshadertools-native \
            qtsvg qtgrpc qtgrpc-native protobuf-native"
 EXTRA_OECMAKE += "-DNINA_QT_CAR=ON -DBUILD_TESTING=OFF -DNINA_QML_DIR=${QT6_INSTALL_QMLDIR} \
@@ -21,7 +16,8 @@ EXTRA_OECMAKE += "-DNINA_QT_CAR=ON -DBUILD_TESTING=OFF -DNINA_QML_DIR=${QT6_INST
 # Two paths of the build are compiled in as a developer's defaults: the installed place instead.
 do_configure:prepend() {
     sed -i -e '/target_compile_definitions(ninaview PUBLIC NINA_ASSETS_DIR=/s|"\${NINA_ASSETS_DIR}"|"${datadir}/nina/www"|' \
-           -e '/^  NINA_PROTO=/s|"[^"]*"|"panel.proto"|' ${S}/qt/CMakeLists.txt
+           -e '/^  NINA_PROTO=/s|"[^"]*"|"panel.proto"|' ${S}/nina-qt/qt/CMakeLists.txt
+    grep -q 'NINA_ASSETS_DIR="${datadir}/nina/www"' ${S}/nina-qt/qt/CMakeLists.txt || bbfatal "her pictures' installed place is not in the build"
 }
 do_configure:append() {
     # Built without it she shows only a faked panel.
@@ -38,3 +34,8 @@ FILES:${PN} += "${QT6_INSTALL_QMLDIR}/Nina ${datadir}/nina ${datadir}/ivx/compon
 FILES_SOLIBSDEV = ""
 INSANE_SKIP:${PN} += "dev-so"
 RDEPENDS:${PN} = "nina-car-core ivx-system-ui qtdeclarative-qmlplugins qtsvg-plugins qtwayland"
+
+# Until 25 December 2026 the package was nina-car, built from that repository's qt/.
+RPROVIDES:${PN} = "nina-car"
+RREPLACES:${PN} = "nina-car"
+RCONFLICTS:${PN} = "nina-car"
