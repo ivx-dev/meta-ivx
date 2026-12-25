@@ -6,8 +6,8 @@
 #                          refresh too: without it the compositor takes the highest one offered
 #   IVX_DISPLAY_TRANSFORM  normal | rotate-90 | rotate-180 | rotate-270 | flipped...
 #   IVX_DISPLAY_SLICE      WxH+X,Y: the part of a larger display that is the product's screen.
-#                          Applications get this area, and the System UI draws there (ivx-hmi's
-#                          recipe). Empty = the whole display
+#                          The compositor gives the System UI this area, black around it (patch
+#                          0004 of agl-compositor). Empty = the whole display
 IVX_DISPLAY_OUTPUT ??= ""
 IVX_DISPLAY_MODE ??= ""
 IVX_DISPLAY_TRANSFORM ??= "normal"

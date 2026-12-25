@@ -1,0 +1,263 @@
+From 2015e1192d224400a7dd201055599dd07a3d0325 Mon Sep 17 00:00:00 2001
+From: ibnHatab <lib.aca55a@gmail.com>
+Date: Sat, 26 Dec 2026 00:26:32 +0200
+Subject: [PATCH] shell: with an activation area the shell's own window has
+ that area
+
+The activation area of an output was for applications only: the shell
+client's background window was made as large as the output. On a monitor
+that is larger than the car's display the shell then filled the monitor.
+
+Now the background has the area's size and place, floating windows are
+placed (and their geometry is told) from the area's corner, and what is
+outside stays black: the curtain goes under the background, not away. An
+output without an activation area, or with one that is not in it, is as
+before.
+
+Upstream-Status: Pending
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/compositor.c     | 21 ++++++++++++++++++
+ src/ivi-compositor.h |  3 +++
+ src/layout.c         | 22 +++++++++++++-----
+ src/shell.c          | 53 ++++++++++++++++++++++++++++++++++++++------
+ 4 files changed, 86 insertions(+), 13 deletions(-)
+
+diff --git a/src/compositor.c b/src/compositor.c
+index 3db5483..96cb6fb 100644
+--- a/src/compositor.c
++++ b/src/compositor.c
+@@ -459,6 +459,27 @@ parse_activation_area(const char *geometry, struct ivi_output *output)
+ 	return 0;
+ }
+ 
++/* The part of the output the shell client's own window has: the activation area
++ * if the output has a proper one (true), else all of it. In the output's coordinates. */
++bool
++ivi_output_shell_area(const struct ivi_output *output, struct weston_geometry *area)
++{
++	const struct weston_geometry *a = &output->area_activation;
++
++	area->x = 0;
++	area->y = 0;
++	area->width = output->output->width;
++	area->height = output->output->height;
++
++	if (a->width <= 0 || a->height <= 0 || a->x < 0 || a->y < 0 ||
++	    a->width > area->width - a->x || a->height > area->height - a->y ||
++	    (a->width == area->width && a->height == area->height))
++		return false;
++
++	*area = *a;
++	return true;
++}
++
+ static int
+ drm_configure_output(struct ivi_output *output)
+ {
+diff --git a/src/ivi-compositor.h b/src/ivi-compositor.h
+index 983dcba..d1c68f9 100644
+--- a/src/ivi-compositor.h
++++ b/src/ivi-compositor.h
+@@ -579,6 +579,9 @@ ivi_surface_count_one(struct ivi_output *ivi_output,
+ int
+ parse_activation_area(const char *geometry, struct ivi_output *output);
+ 
++bool
++ivi_output_shell_area(const struct ivi_output *output, struct weston_geometry *area);
++
+ bool
+ is_shell_surface_xwayland(struct ivi_surface *surf);
+ 
+diff --git a/src/layout.c b/src/layout.c
+index 920e2ab..d064a7f 100644
+--- a/src/layout.c
++++ b/src/layout.c
+@@ -143,6 +143,8 @@ ivi_background_init(struct ivi_compositor *ivi, struct ivi_output *output)
+ 	struct ivi_surface *bg = output->background;
+ 	struct weston_view *view;
+ 	struct weston_surface *wsurface;
++	struct weston_coord_global pos = woutput->pos;
++	struct weston_geometry area;
+ 
+ 	if (!bg) {
+ 		weston_log("WARNING: Output %s does not have a background\n",
+@@ -167,12 +169,16 @@ ivi_background_init(struct ivi_compositor *ivi, struct ivi_output *output)
+ 	view = bg->view;
+ 	weston_surface_map(wsurface);
+ 
++	ivi_output_shell_area(output, &area);
++	pos.c.x += area.x;
++	pos.c.y += area.y;
++
+ 	weston_view_set_output(view, woutput);
+-	weston_view_set_position(view, woutput->pos);
++	weston_view_set_position(view, pos);
+ 
+ 	weston_view_move_to_layer(view, &ivi->background.view_list);
+ 	weston_log("(background) position view %p, x %f, y %f, on output %s\n", view,
+-			woutput->pos.c.x, woutput->pos.c.y, output->name);
++			pos.c.x, pos.c.y, output->name);
+ 	if (output->ready)
+ 		weston_output_set_ready(output->output);
+ 	weston_log("Output %s set ready!\n", woutput->name);
+@@ -923,11 +929,15 @@ ivi_layout_split_committed(struct ivi_surface *surface)
+ }
+ 
+ static void
+-ivi_compute_popup_position(const struct weston_output *output, struct weston_view *view,
++ivi_compute_popup_position(const struct ivi_output *output, struct weston_view *view,
+ 			   int initial_x, int initial_y, double *new_x, double *new_y)
+ {
+-	*new_x = output->pos.c.x + initial_x;
+-	*new_y = output->pos.c.y + initial_y;
++	struct weston_geometry area;
++
++	/* the shell client counts from the corner of its own window */
++	ivi_output_shell_area(output, &area);
++	*new_x = output->output->pos.c.x + area.x + initial_x;
++	*new_y = output->output->pos.c.y + area.y + initial_y;
+ }
+ 
+ 
+@@ -986,7 +996,7 @@ ivi_layout_popup_committed(struct ivi_surface *surface)
+ 
+ 	weston_view_set_output(view, woutput);
+ 
+-	ivi_compute_popup_position(woutput, view,
++	ivi_compute_popup_position(output, view,
+ 				   surface->popup.x, surface->popup.y, &pos.c.x, &pos.c.y);
+ 	weston_view_set_position(view, pos);
+ 	weston_view_update_transform(view);
+diff --git a/src/shell.c b/src/shell.c
+index c43f0eb..b348177 100644
+--- a/src/shell.c
++++ b/src/shell.c
+@@ -981,6 +981,7 @@ remove_black_curtain(struct ivi_output *output)
+ {
+ 	struct weston_view *view;
+ 	struct weston_surface *wsurface;
++	struct weston_geometry area;
+ 
+ 	if ((!output &&
+ 	    !output->fullscreen_view.fs &&
+@@ -994,6 +995,18 @@ remove_black_curtain(struct ivi_output *output)
+ 	wsurface = view->surface;
+ 	assert(weston_surface_is_mapped(view->surface));
+ 
++	if (ivi_output_shell_area(output, &area)) {
++		/* what is outside of the shell's part stays black */
++		weston_view_move_to_layer(view, &output->ivi->background.view_list);
++		if (output->background &&
++		    weston_view_is_mapped(output->background->view))
++			weston_view_move_to_layer(output->background->view,
++						  &output->ivi->background.view_list);
++		weston_log("Black curtain under the shell on output %s\n",
++			   output->output->name);
++		return;
++	}
++
+ 	weston_surface_unmap(wsurface);
+ 
+ 	weston_view_move_to_layer(view, NULL);
+@@ -1005,6 +1018,7 @@ insert_black_curtain(struct ivi_output *output)
+ {
+ 	struct weston_view *view;
+ 	struct weston_surface *wsurface;
++	struct weston_geometry area;
+ 
+ 	if ((!output &&
+ 	    !output->fullscreen_view.fs &&
+@@ -1016,10 +1030,12 @@ insert_black_curtain(struct ivi_output *output)
+ 
+ 	view = output->fullscreen_view.fs->view;
+ 	wsurface = view->surface;
+-	if (weston_surface_is_mapped(wsurface))
++	if (weston_surface_is_mapped(wsurface) &&
++	    !ivi_output_shell_area(output, &area))
+ 		return;
+ 
+-	weston_surface_map(wsurface);
++	if (!weston_surface_is_mapped(wsurface))
++		weston_surface_map(wsurface);
+ 	weston_view_move_to_layer(view, &output->ivi->fullscreen.view_list);
+ 	weston_log("Added black curtain to output %s\n", output->output->name);
+ }
+@@ -1073,6 +1089,14 @@ shell_get_app_geometry(struct ivi_surface *surf, struct weston_geometry *geom)
+ 
+ 	geom->x = pos.c.x;
+ 	geom->y = pos.c.y;
++	if (surf->popup.output) {
++		struct weston_geometry area;
++
++		if (ivi_output_shell_area(surf->popup.output, &area)) {
++			geom->x -= area.x;
++			geom->y -= area.y;
++		}
++	}
+ 	geom->width = window.width;
+ 	geom->height = window.height;
+ 
+@@ -1217,13 +1241,20 @@ background_surface_committed(struct weston_surface *surface, struct weston_coord
+ 	if (!weston_surface_is_mapped(surface)) {
+ 		weston_surface_map(surface);
+ 
++		struct weston_coord_global pos = ivi_output->output->pos;
++		struct weston_geometry area;
++
++		ivi_output_shell_area(ivi_output, &area);
++		pos.c.x += area.x;
++		pos.c.y += area.y;
++
+ 		weston_view_set_output(view, ivi_output->output);
+-		weston_view_set_position(view, ivi_output->output->pos);
++		weston_view_set_position(view, pos);
+ 
+ 		weston_view_move_to_layer(view, &ivi->background.view_list);
+ 
+ 		weston_log("(background) position view %p, x %f, y %f, on output %s\n", view,
+-				ivi_output->output->pos.c.x, ivi_output->output->pos.c.y,
++				pos.c.x, pos.c.y,
+ 				ivi_output->output->name);
+ 		weston_log("(background) output set ready to present\n");
+ 		ivi_output->ready = true;
+@@ -1286,6 +1317,7 @@ shell_set_background(struct wl_client *client,
+ 	struct ivi_compositor *ivi = wl_resource_get_user_data(shell_res);
+ 	struct weston_desktop_surface *dsurface;
+ 	struct ivi_surface *surface;
++	struct weston_geometry area;
+ 
+ 	if ((wl_resource_get_version(shell_res) >=
+ 	    AGL_SHELL_BOUND_OK_SINCE_VERSION &&
+@@ -1333,10 +1365,9 @@ shell_set_background(struct wl_client *client,
+ 
+ 	output->background = surface;
+ 
++	ivi_output_shell_area(output, &area);
+ 	weston_desktop_surface_set_maximized(dsurface, true);
+-	weston_desktop_surface_set_size(dsurface,
+-					output->output->width,
+-					output->output->height);
++	weston_desktop_surface_set_size(dsurface, area.width, area.height);
+ }
+ 
+ static void
+@@ -1743,6 +1774,14 @@ shell_set_app_position(struct wl_client *client, struct wl_resource *res,
+ 
+ 	pos.c.x = x;
+ 	pos.c.y = y;
++	if (surf->popup.output) {
++		struct weston_geometry area;
++
++		if (ivi_output_shell_area(surf->popup.output, &area)) {
++			pos.c.x += area.x;
++			pos.c.y += area.y;
++		}
++	}
+ 	weston_view_set_position(surf->view, pos);
+ 	weston_compositor_schedule_repaint(ivi->compositor);
+ 	shell_send_app_geometry(surf, false);
+-- 
+2.34.1
+
