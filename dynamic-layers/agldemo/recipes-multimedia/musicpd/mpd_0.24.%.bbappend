@@ -18,5 +18,8 @@ SRC_URI += "file://0002-input-curl-Accept-Ranges-none-is-not-seekable.patch"
 SRC_URI += "file://ivx-service.yaml"
 do_install:append() {
     install -Dm0644 ${UNPACKDIR}/ivx-service.yaml ${D}${sysconfdir}/ivx/services.d/mpd.yaml
+    # One mpd, the system's. mpd's own units for a person's session came enabled too: at each start of the car and
+    # each login a second one tried port 6600 and failed.
+    rm -r ${D}${systemd_user_unitdir}
 }
 FILES:${PN} += "${sysconfdir}/ivx/services.d/mpd.yaml"
