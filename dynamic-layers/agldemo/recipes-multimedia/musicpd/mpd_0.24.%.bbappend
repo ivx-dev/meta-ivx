@@ -23,3 +23,7 @@ do_install:append() {
     rm -r ${D}${systemd_user_unitdir}
 }
 FILES:${PN} += "${sysconfdir}/ivx/services.d/mpd.yaml"
+# AGL puts mpd's user into the group pipewire, which pipewire's package makes. Taken from the shared state into an empty
+# tree nothing had made it: "useradd: group pipewire does not exist", and the build ended with 1. The same words as
+# pipewire's own recipe; whoever comes second finds it there.
+GROUPADD_PARAM:${PN} = "--system pipewire"
