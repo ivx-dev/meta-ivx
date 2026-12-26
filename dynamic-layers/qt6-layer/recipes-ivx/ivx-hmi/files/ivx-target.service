@@ -1,0 +1,14 @@
+[Unit]
+Description=IVX: what is set for this kind of board (ivx-config)
+# The emulator's start sets a zone too, by tmpfiles; the configuration's wins.
+After=systemd-tmpfiles-setup.service local-fs.target
+Before=ivx-audiod.service ivx-system-ui.service
+
+[Service]
+Type=oneshot
+# It stays "active": the installer asks that of each unit it starts anew, and `restart` runs it again.
+RemainAfterExit=yes
+ExecStart=/usr/libexec/ivx/ivx-target-apply
+
+[Install]
+WantedBy=multi-user.target
