@@ -27,8 +27,11 @@ PACKAGECONFIG[pane] = "-DIVX_PANE_RULES=ON,-DIVX_PANE_RULES=OFF,metis-rt"
 # screen: Nina brings an application onto the screen by a word (package ivx-plugin-screen). Off as it stands.
 PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
 # market: a person installs, updates and removes plugins in Settings (ivx-hmi market/README.md). Off as it stands. It needs the update module
-# ivx-bundle with mender-artifact on the target, and /etc/ivx/marketplace.json, which names the server: without it the car has no marketplace.
+# ivx-bundle with mender-artifact on the target.
 PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
+# Where the marketplace is, for /etc/ivx/marketplace.json: an https address. What comes from it counts by its signature alone. Empty: the file
+# is another package's.
+IVX_MARKET_SERVER ??= "https://raw.githubusercontent.com/ivx-dev/ivx-plugins/main/market"
 # google: the person's Google account (package ivx-plugin-google). Off as it stands. Needs an ivx-hmi from 05d646a on.
 PACKAGECONFIG[google] = "-DIVX_GOOGLE=ON,-DIVX_GOOGLE=OFF"
 
@@ -42,6 +45,10 @@ do_install:append() {
     install -m0644 ${UNPACKDIR}/ivx-system-ui.service ${UNPACKDIR}/ivx-audiod.service ${UNPACKDIR}/ivx-target.service ${D}${systemd_system_unitdir}/
     install -D -m0755 ${UNPACKDIR}/ivx-target-apply ${D}${libexecdir}/ivx/ivx-target-apply
     install -m0644 ${UNPACKDIR}/system-ui.env ${D}${sysconfdir}/ivx/system-ui.env
+    if ${@bb.utils.contains('PACKAGECONFIG', 'market', 'true', 'false', d)} && [ -n "${IVX_MARKET_SERVER}" ]; then
+        printf '{"server": "%s"}\n' "${IVX_MARKET_SERVER}" > ${D}${sysconfdir}/ivx/marketplace.json
+        chmod 0644 ${D}${sysconfdir}/ivx/marketplace.json
+    fi
 }
 
 # ivx-persona is the tests' window host, in no image.
@@ -50,11 +57,11 @@ SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
                        ${datadir}/ivx/experience.rules"
-CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env"
+CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env ${sysconfdir}/ivx/marketplace.json"
 # qtimageformats: the cards' grounds are WebP pictures
 RDEPENDS:ivx-system-ui = "agl-compositor ivx-font-roboto-flex ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
 SYSTEMD_SERVICE:ivx-system-ui = "ivx-system-ui.service"
-FILES:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', '${libexecdir}/ivx/ivx-plugind ${datadir}/ivx/INTERFACE \
+FILES:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', '${libexecdir}/ivx/ivx-plugind ${datadir}/ivx/INTERFACE ${sysconfdir}/ivx/marketplace.json \
                           ${systemd_system_unitdir}/ivx-plugind.socket ${systemd_system_unitdir}/ivx-plugind@.service \
                           ${systemd_system_unitdir}/ivx-plugind-look.timer ${systemd_system_unitdir}/ivx-plugind-look@.service', '', d)}"
 RDEPENDS:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', 'ca-certificates', '', d)}"
