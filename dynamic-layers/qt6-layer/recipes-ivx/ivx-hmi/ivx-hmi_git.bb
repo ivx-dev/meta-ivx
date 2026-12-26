@@ -19,10 +19,10 @@ DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools
            curl nlohmann-json expat"
 EXTRA_OECMAKE += "-DIVX_THEIA=ON"
 # pane: the left pane under its rules (ivx-hmi experience/rules), with their engine. Off as it stands.
-PACKAGECONFIG ??= "climate"
-# climate: ivx-hmi's simple climate (package ivx-plugin-hvac). A build with a climate of its own, which has the same name and the same folders,
-# says PACKAGECONFIG:remove:pn-ivx-hmi = "climate". Needs an ivx-hmi that has IVX_HVAC.
-PACKAGECONFIG[climate] = "-DIVX_HVAC=ON,-DIVX_HVAC=OFF"
+PACKAGECONFIG ??= ""
+# ivx-hmi's simple climate is removed (the owner, 26 December 2026): the car's climate is its own plugin, ivx-plugin-hvac of ivx-hvac-plugin.
+# An ivx-hmi from before that still has the switch, and it is held off here.
+EXTRA_OECMAKE += "-DIVX_HVAC=OFF"
 PACKAGECONFIG[pane] = "-DIVX_PANE_RULES=ON,-DIVX_PANE_RULES=OFF,metis-rt"
 # screen: Nina brings an application onto the screen by a word (package ivx-plugin-screen). Off as it stands.
 PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
@@ -52,7 +52,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ${@bb.utils.contains('PACKAGECONFIG', 'climate', 'ivx-plugin-hvac', '', d)} ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-plugin-google ivx-google-system ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-plugin-google ivx-google-system ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
@@ -96,13 +96,6 @@ FILES:ivx-plugin-feeds = "${datadir}/ivx/plugins/feeds ${libexecdir}/ivx/feeds $
                             ${nonarch_libdir}/theia/tree.d/ivx-feeds.json"
 RDEPENDS:ivx-plugin-feeds = "ivx-system-ui ca-certificates"
 INSANE_SKIP:ivx-plugin-feeds += "libdir"
-
-# It only reads the vehicle, by the Vehicle Observer; on a device without one it says so.
-SUMMARY:ivx-plugin-hvac = "The IVX climate: process, view and Nina's part"
-FILES:ivx-plugin-hvac = "${datadir}/ivx/plugins/hvac ${libexecdir}/ivx/hvac ${nonarch_libdir}/tmpfiles.d/ivx-plugin-hvac.conf \
-                            ${nonarch_libdir}/theia/tree.d/ivx-hvac.json"
-RDEPENDS:ivx-plugin-hvac = "ivx-system-ui"
-INSANE_SKIP:ivx-plugin-hvac += "libdir"
 
 # Its node is in Nina's process (served_by: nina), so it has a view alone. Needs nina-car 48822e4 or later.
 SUMMARY:ivx-plugin-narration = "What and why: what Nina did and the rule it came from, the view"
