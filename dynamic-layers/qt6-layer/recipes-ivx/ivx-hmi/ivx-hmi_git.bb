@@ -43,7 +43,7 @@ FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env $
                        ${datadir}/ivx/experience.rules"
 CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env"
 # qtimageformats: the cards' grounds are WebP pictures
-RDEPENDS:ivx-system-ui = "agl-compositor ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
+RDEPENDS:ivx-system-ui = "agl-compositor ivx-font-roboto-flex ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
 SYSTEMD_SERVICE:ivx-system-ui = "ivx-system-ui.service"
 
 FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.service \
