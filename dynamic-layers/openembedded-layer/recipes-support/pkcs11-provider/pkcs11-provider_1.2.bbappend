@@ -1,4 +1,4 @@
-# 1.2 writes a curve's numbers into a public key and a certificate request where the token names the curve; Go, and so the update
-# server, refuses such a key. To be dropped with a version that has it (theia, 26 December 2026).
+# Only the writing of a key's public half is changed: the curve by its name, not its numbers, which Go and so the update server refuse.
+# The provider's own commit 3deadf97; it is in 1.3.0, so this file goes with 1.2.
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
-SRC_URI += "file://0001-ec-hand-on-a-named-curve-by-its-name.patch"
+SRC_URI += "file://3deadf97-export-named-curve.patch"

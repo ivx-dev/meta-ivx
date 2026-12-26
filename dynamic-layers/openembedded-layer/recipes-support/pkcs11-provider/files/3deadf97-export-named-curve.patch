@@ -1,0 +1,67 @@
+From 3deadf97def44d6a55e622a098bd186fe8110289 Mon Sep 17 00:00:00 2001
+From: Simo Sorce <simo@redhat.com>
+Date: Wed, 18 Mar 2026 17:11:35 -0400
+Subject: [PATCH] Prefer curve name over explicit EC params
+
+Update the EC parameter export logic to prioritize the Curve Name (OID) over
+explicit EC parameters. The code now queries the curve name attribute first
+and only falls back to explicit parameters if it fails. A test certificate
+signing request (CSR) is also added to verify this behavior.
+
+Upstream-Status: Backport [https://github.com/latchset/pkcs11-provider/commit/3deadf97def44d6a55e622a098bd186fe8110289]
+
+Signed-off-by: Simo Sorce <simo@redhat.com>
+---
+ src/obj/export.c | 27 ++++++++++++++-------------
+ 1 file changed, 14 insertions(+), 13 deletions(-)
+
+diff --git a/src/obj/export.c b/src/obj/export.c
+index a24cef9..89819cf 100644
+--- a/src/obj/export.c
++++ b/src/obj/export.c
+@@ -602,9 +602,22 @@ static int ec_export_params(P11PROV_OBJ *obj, OSSL_PARAM *params, int *nparams)
+     CK_RV rv;
+     int ret;
+ 
+-    attr.type = CKA_EC_PARAMS;
++    /* Prefer the Curve Name (OID) to exporting explicit params */
++    attr.type = CKA_P11PROV_CURVE_NAME;
+     rv = get_public_attrs(obj, &attr, 1);
+     if (rv == CKR_OK) {
++        params[*nparams] = OSSL_PARAM_construct_utf8_string(
++            OSSL_PKEY_PARAM_GROUP_NAME, attr.pValue, attr.ulValueLen);
++        attr.pValue = NULL; /* steal it, will be freed by caller */
++        *nparams += 1;
++    } else {
++        attr.type = CKA_EC_PARAMS;
++        rv = get_public_attrs(obj, &attr, 1);
++        if (rv != CKR_OK) {
++            P11PROV_raise(obj->ctx, rv, "Failed to get EC parameters");
++            ret = RET_OSSL_ERR;
++            goto done;
++        }
+         /* in d2i functions 'in' is overwritten to return the remainder of
+          * the buffer after parsing, so we always need to avoid passing in
+          * our pointer holders, to avoid having them clobbered */
+@@ -618,18 +631,6 @@ static int ec_export_params(P11PROV_OBJ *obj, OSSL_PARAM *params, int *nparams)
+         if (ret != RET_OSSL_OK) {
+             goto done;
+         }
+-    } else {
+-        attr.type = CKA_P11PROV_CURVE_NAME;
+-        rv = get_public_attrs(obj, &attr, 1);
+-        if (rv != CKR_OK) {
+-            P11PROV_raise(obj->ctx, rv, "Failed to get EC parameters");
+-            ret = RET_OSSL_ERR;
+-            goto done;
+-        }
+-        params[*nparams] = OSSL_PARAM_construct_utf8_string(
+-            OSSL_PKEY_PARAM_GROUP_NAME, attr.pValue, attr.ulValueLen);
+-        attr.pValue = NULL; /* steal it, will be freed by caller */
+-        *nparams += 1;
+     }
+     ret = RET_OSSL_OK;
+ 
+-- 
+2.34.1
+
