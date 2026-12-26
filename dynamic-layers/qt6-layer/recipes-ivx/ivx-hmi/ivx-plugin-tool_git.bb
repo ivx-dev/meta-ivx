@@ -3,7 +3,7 @@ DESCRIPTION = "Installs a plugin from a listing named by commit (IVX-HMI 19.1). 
 IVX_PLUGIN_INSTALL = "1" has it. Every image's build runs its check, as a program of the build machine."
 require ivx-hmi-source.inc
 
-inherit qt6-cmake pkgconfig
+inherit qt6-cmake pkgconfig ivx-content-version
 
 # ivi-core, which it shares, asks for Qt Quick; the program links Core and Network only.
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native libyaml"

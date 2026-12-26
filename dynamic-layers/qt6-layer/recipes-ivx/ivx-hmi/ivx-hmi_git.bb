@@ -6,7 +6,7 @@ require ivx-hmi-source.inc
 
 SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service"
 
-inherit qt6-cmake pkgconfig systemd python3native
+inherit qt6-cmake pkgconfig systemd python3native ivx-content-version
 
 # agl-compositor: its protocol files. Without them the System UI is built as an ordinary
 # window, so the configure step below refuses that.
@@ -113,12 +113,12 @@ FILES:ivx-persona = "${bindir}/ivx-persona"
 
 # Each plugin asks for exactly the System UI of its own build, and for exactly the core of Nina that it was built for, where
 # it needs her (classes-recipe/ivx-plugin.bbclass says why).
-require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
-RPROVIDES:ivx-system-ui += "ivx-base (= ${SRCREV})"
+IVX_TIED = "ivx-nina-base"
+RPROVIDES:ivx-system-ui += "ivx-base (= tied)"
 python () {
     for package in d.getVar("PACKAGES").split():
         if package.startswith("ivx-plugin-"):
-            d.appendVar("RDEPENDS:" + package, " ivx-base (= ${SRCREV})")
+            d.appendVar("RDEPENDS:" + package, " ivx-base (= tied)")
             if "nina-car-core" in d.getVar("RDEPENDS:" + package).split():
-                d.appendVar("RDEPENDS:" + package, " ivx-nina-base (= ${NINA_CAR})")
+                d.appendVar("RDEPENDS:" + package, " ivx-nina-base (= tied)")
 }

@@ -14,7 +14,7 @@ SRCREV_narratives = "${NINA_NARRATIVES}"
 SRCREV_FORMAT = "personality_narratives"
 PV = "0.1+git"
 
-inherit allarch
+inherit allarch ivx-content-version
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
 

@@ -23,7 +23,7 @@ require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
 
-inherit go-mod go-mod-update-modules systemd useradd
+inherit go-mod go-mod-update-modules systemd useradd ivx-content-version
 
 DEPENDS = "metis-rt"
 # Go's own library is in the program: she is the only Go program with it.
@@ -54,4 +54,4 @@ USERADD_PARAM:${PN} = "--system --home-dir ${localstatedir}/lib/nina --no-create
 SYSTEMD_SERVICE:${PN} = "nina-car-core.service"
 RDEPENDS:${PN} = "nina-car-rules nina-wake ca-certificates pipewire pipewire-tools"
 RRECOMMENDS:${PN} += "nina-wake-models"
-RPROVIDES:${PN} += "ivx-nina-base (= ${NINA_CAR})"
+RPROVIDES:${PN} += "ivx-nina-base (= tied)"
