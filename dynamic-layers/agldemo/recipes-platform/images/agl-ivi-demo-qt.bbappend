@@ -10,6 +10,12 @@ IMAGE_INSTALL:remove = "agl-service-hvac-systemd-databroker"
 # AGL's own demonstration applications, whose place the System UI and its plugins have, and two tools that nobody uses in a car. By AGL's names:
 # "hvac" and "radio" are its programs, not ivx-plugin-climate nor ivx-plugin-web-radio.
 IMAGE_INSTALL:remove = "dashboard hvac mediaplayer messaging phone radio settings ondemandnavi camera-gstreamer mc screen"
+# No tool that builds in the image. dnf asks for the package rpm-build through python3-rpm, but only for its library: so its programs go and
+# the package stays. `rpm -V rpm-build` then names these three.
+ROOTFS_POSTPROCESS_COMMAND:append = " ivx_no_build_tools;"
+ivx_no_build_tools() {
+    for f in rpmbuild rpmspec gendiff; do rm -f ${IMAGE_ROOTFS}${bindir}/$f; done
+}
 # What the image says of itself, for IVI Core, ivx-audiod and the plugin installer (ivx-hmi
 # ivi-core/README.md). IVX_PLUGIN_INSTALL = "1" makes a development image: it carries the
 # installer, and plugins in /var/lib/ivx/plugins are loaded. IVX_PLUGIN_LISTING is
