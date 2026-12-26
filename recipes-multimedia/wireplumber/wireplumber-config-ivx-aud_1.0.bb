@@ -30,3 +30,11 @@ CONFFILES:${PN} = "${sysconfdir}/wireplumber/wireplumber.conf.d/60-ivx-aud.conf 
     ${sysconfdir}/wireplumber/wireplumber.conf.d/61-ivx-access.conf \
     ${sysconfdir}/pipewire/pipewire.conf.d/60-ivx-access.conf"
 RDEPENDS:${PN} = "wireplumber wireplumber-policy-config-agl"
+
+# In a car that is updated: the graph is built again with these settings, or without them.
+pkg_postinst:${PN}() {
+    [ -n "$D" ] || systemctl try-restart pipewire.service || true
+}
+pkg_postrm:${PN}() {
+    [ -n "$D" ] || systemctl try-restart pipewire.service || true
+}
