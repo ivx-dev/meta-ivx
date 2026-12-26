@@ -1,0 +1,49 @@
+#!/bin/sh
+# ivx-target-apply [--check]: what the package ivx-config-TARGET says of this kind of board is made so (/etc/ivx/target.d/target.json, zone).
+#
+# Run at every start before the shell, and by the installer after it has laid a bundle. --check changes nothing: 0 when every setting that
+# the manifest names is as it says. Without a configuration nothing is touched, but for a zone that this program had set: that goes
+# back to UTC. The sound's part is WirePlumber's own file; WirePlumber reads it when it starts, and the installer starts it anew.
+R=${IVX_TARGET_ROOT:-}
+D=$R/etc/ivx/target.d
+MARK=$R/var/lib/ivx/target-zone          # the zone that was set here, and by nobody else
+AUDIO=$R/etc/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf
+say() { echo "ivx-target-apply: $*" >&2; }
+
+settings() { tr -d ' \t\r\n' < "$D/target.json" | sed -n 's/^{.*"settings":\[\([^]]*\)\].*}$/\1/p' | tr ',' '\n' | sed 's/^"\(.*\)"$/\1/'; }
+is() { readlink "$R/etc/localtime" | sed -n 's,^.*/zoneinfo/,,p'; }
+zone() {        # the zone of the file, if there is one of that name
+    [ -f "$D/zone" ] && [ "$(wc -l < "$D/zone")" -le 1 ] || return 1
+    z=$(cat "$D/zone")
+    printf %s "$z" | grep -q -x -E '[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9][A-Za-z0-9_+-]*)*' && [ -f "$R/usr/share/zoneinfo/$z" ] && echo "$z"
+}
+clock() {       # by one rename: at no moment is there no localtime
+    [ "$(is)" = "$1" ] || { ln -sfn "/usr/share/zoneinfo/$1" "$R/etc/localtime.new" && mv "$R/etc/localtime.new" "$R/etc/localtime"; } || return 1
+    [ "$(cat "$R/etc/timezone" 2>/dev/null)" = "$1" ] || { echo "$1" > "$R/etc/timezone.new" && mv "$R/etc/timezone.new" "$R/etc/timezone"; }
+}
+
+check=
+case ${1:-} in --check) check=1 ;; "") ;; *) say "it knows only --check"; exit 2 ;; esac
+bad=0
+named=
+if [ -f "$D/target.json" ]; then
+    named=$(settings)
+    [ -n "$named" ] || { say "target.json names no settings"; bad=1; }
+fi
+for one in $named; do
+    case $one in
+    zone)
+        if want=$(zone); then
+            [ -n "$check" ] || { mkdir -p "$(dirname "$MARK")" && echo "$want" > "$MARK" && clock "$want"; } || bad=1
+            [ "$(is)" = "$want" ] || { say "the clock is not on the zone of the configuration"; bad=1; }
+        else
+            say "the configuration names no zone that is known here: UTC"
+            [ -n "$check" ] || clock UTC
+            bad=1
+        fi ;;
+    audio) [ -s "$AUDIO" ] || { say "the sound's file is not there"; bad=1; } ;;
+    *) say "this software knows no setting $one"; bad=1 ;;
+    esac
+done
+if ! echo "$named" | grep -q -x zone && [ -f "$MARK" ] && [ -z "$check" ]; then clock UTC && rm "$MARK"; fi
+exit $bad

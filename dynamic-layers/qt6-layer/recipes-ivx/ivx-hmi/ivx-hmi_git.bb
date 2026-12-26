@@ -3,8 +3,10 @@ DESCRIPTION = "ivx-hmi through its CMake entry point, with the image's own compi
 and libyaml. Its Bazel build is the host build: that output is linked against an Ubuntu sysroot, \
 for x86-64 only."
 require ivx-hmi-source.inc
+# Goes up when the packages change and the source does not.
+PR = "r1"
 
-SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service"
+SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply"
 
 inherit qt6-cmake pkgconfig systemd python3native
 
@@ -28,7 +30,8 @@ do_configure:append() {
 
 do_install:append() {
     install -d ${D}${systemd_system_unitdir} ${D}${sysconfdir}/ivx
-    install -m0644 ${UNPACKDIR}/ivx-system-ui.service ${UNPACKDIR}/ivx-audiod.service ${D}${systemd_system_unitdir}/
+    install -m0644 ${UNPACKDIR}/ivx-system-ui.service ${UNPACKDIR}/ivx-audiod.service ${UNPACKDIR}/ivx-target.service ${D}${systemd_system_unitdir}/
+    install -D -m0755 ${UNPACKDIR}/ivx-target-apply ${D}${libexecdir}/ivx/ivx-target-apply
     install -m0644 ${UNPACKDIR}/system-ui.env ${D}${sysconfdir}/ivx/system-ui.env
 }
 
@@ -43,9 +46,12 @@ CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env"
 RDEPENDS:ivx-system-ui = "agl-compositor ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
 SYSTEMD_SERVICE:ivx-system-ui = "ivx-system-ui.service"
 
-FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.service"
+FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.service \
+                    ${libexecdir}/ivx/ivx-target-apply ${systemd_system_unitdir}/ivx-target.service"
+# What ivx-config-TARGET (class ivx-config) may ask of the software: the form of the configuration that ivx-target-apply reads.
+RPROVIDES:ivx-audiod += "ivx-config-schema (= 1)"
 RDEPENDS:ivx-audiod = "pipewire wireplumber-config-ivx-aud"
-SYSTEMD_SERVICE:ivx-audiod = "ivx-audiod.service"
+SYSTEMD_SERVICE:ivx-audiod = "ivx-audiod.service ivx-target.service"
 
 # A plugin of the image: its folder (plugin.yaml, view, Nina's part) and its process, of one
 # build. Theia's supervisor starts the process: the package brings its file of the tree (ivx-hmi plugins/tree.cmake).

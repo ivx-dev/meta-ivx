@@ -1,0 +1,44 @@
+"""ivx-target-apply in a folder instead of a car: python3 tests/ivx-target/host.py [SHELL...]. SHELL: what runs it, `sh` when none is said."""
+import json, os, pathlib, subprocess, sys, tempfile
+APPLY = pathlib.Path(__file__).resolve().parents[2] / "dynamic-layers/qt6-layer/recipes-ivx/ivx-hmi/files/ivx-target-apply"
+SHELL = sys.argv[1:] or ["sh"]
+wrong = 0
+
+def case(what, settings=None, zone=None, before="UTC", mark=None, audio=None, args=(), rc=0, after="UTC", marked=None, manifest=None):
+    global wrong
+    with tempfile.TemporaryDirectory() as t:
+        r = pathlib.Path(t)
+        for z in ("UTC", "Europe/Berlin", "Asia/Tokyo", "Etc/GMT+2"):
+            f = r / "usr/share/zoneinfo" / z; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(z)
+        d = r / "etc/ivx/target.d"; d.mkdir(parents=True); (r / "etc/localtime").symlink_to("../usr/share/zoneinfo/" + before)
+        (r / "secret").write_text("x")
+        if settings is not None or manifest is not None:
+            (d / "target.json").write_text(manifest or json.dumps({"schema": 1, "target": "t", "device_type": "x", "settings": settings}, indent=2))
+        if zone is not None: (d / "zone").write_text(zone)
+        if mark: (r / "var/lib/ivx").mkdir(parents=True); (r / "var/lib/ivx/target-zone").write_text(mark)
+        if audio is not None: f = r / "etc/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf"; f.parent.mkdir(parents=True); f.write_text(audio)
+        for _ in range(1 if args else 2):       # a second time changes nothing
+            p = subprocess.run([*SHELL, str(APPLY), *args], env={**os.environ, "IVX_TARGET_ROOT": t}, capture_output=True, text=True)
+            is_ = os.readlink(r / "etc/localtime").partition("/zoneinfo/")[2]; m = (r / "var/lib/ivx/target-zone").exists()
+            ok = p.returncode == rc and is_ == after and (marked is None or m == marked) and not list(r.glob("etc/*.new"))
+            wrong += not ok
+        print("PASS" if ok else "WRONG", what, "" if ok else (p.returncode, is_, m, p.stderr))
+
+case("a zone is set", ["zone"], "Europe/Berlin\n", after="Europe/Berlin", marked=True)
+case("a zone with a sign", ["zone"], "Etc/GMT+2\n", after="Etc/GMT+2")
+case("the emulator's own zone gives way", ["zone"], "Asia/Tokyo\n", before="Europe/Berlin", after="Asia/Tokyo")
+case("no configuration: nothing is touched", before="Europe/Berlin", after="Europe/Berlin", marked=False)
+case("the configuration went: UTC again", before="Asia/Tokyo", mark="Asia/Tokyo", after="UTC", marked=False)
+case("a zone nobody knows: UTC, and a no", ["zone"], "Mars/Base\n", before="Asia/Tokyo", rc=1)
+case("a way out of the folder: UTC, and a no", ["zone"], "../../../secret\n", before="Asia/Tokyo", rc=1)
+case("two lines: a no", ["zone"], "Asia/Tokyo\nEurope/Berlin\n", rc=1)
+case("no zone file: a no", ["zone"], rc=1)
+case("a zone file that no setting names is not used", ["audio"], "Asia/Tokyo\n", audio="x")
+case("the sound's file is there", ["zone", "audio"], "Asia/Tokyo\n", audio="x", after="Asia/Tokyo")
+case("the sound's file is missing: a no, the zone set all the same", ["zone", "audio"], "Asia/Tokyo\n", rc=1, after="Asia/Tokyo")
+case("a setting of a later form: a no", ["zone", "radio"], "Asia/Tokyo\n", rc=1, after="Asia/Tokyo")
+case("a manifest that is none: a no", manifest="{}", rc=1)
+case("--check changes nothing", ["zone"], "Asia/Tokyo\n", args=["--check"], rc=1, after="UTC", marked=False)
+case("--check is content", ["zone"], "Asia/Tokyo\n", before="Asia/Tokyo", args=["--check"], after="Asia/Tokyo")
+case("another word is refused", ["zone"], "Asia/Tokyo\n", args=["--now"], rc=2)
+print("ALL GOOD" if not wrong else f"{wrong} WRONG"); sys.exit(bool(wrong))
