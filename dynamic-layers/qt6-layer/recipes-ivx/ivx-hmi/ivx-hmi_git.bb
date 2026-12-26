@@ -22,6 +22,9 @@ PACKAGECONFIG ??= ""
 PACKAGECONFIG[pane] = "-DIVX_PANE_RULES=ON,-DIVX_PANE_RULES=OFF,metis-rt"
 # screen: Nina brings an application onto the screen by a word (package ivx-plugin-screen). Off as it stands.
 PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
+# market: a person installs, updates and removes plugins in Settings (ivx-hmi market/README.md). Off as it stands. It needs the update module
+# ivx-bundle with mender-artifact on the target, and /etc/ivx/marketplace.json, which names the server: without it the car has no marketplace.
+PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
 
 do_configure:append() {
     grep -q 'IVX_AGL_PROTOCOLS_FOUND:INTERNAL=1' ${B}/CMakeCache.txt || \
@@ -45,6 +48,10 @@ CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env"
 # qtimageformats: the cards' grounds are WebP pictures
 RDEPENDS:ivx-system-ui = "agl-compositor ivx-font-roboto-flex ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
 SYSTEMD_SERVICE:ivx-system-ui = "ivx-system-ui.service"
+FILES:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', '${libexecdir}/ivx/ivx-plugind ${datadir}/ivx/INTERFACE \
+                          ${systemd_system_unitdir}/ivx-plugind.socket ${systemd_system_unitdir}/ivx-plugind@.service \
+                          ${systemd_system_unitdir}/ivx-plugind-look.timer ${systemd_system_unitdir}/ivx-plugind-look@.service', '', d)}"
+SYSTEMD_SERVICE:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', 'ivx-plugind.socket ivx-plugind-look.timer', '', d)}"
 
 FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.service \
                     ${libexecdir}/ivx/ivx-target-apply ${systemd_system_unitdir}/ivx-target.service"
