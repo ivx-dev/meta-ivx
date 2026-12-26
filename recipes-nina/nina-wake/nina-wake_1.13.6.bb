@@ -26,8 +26,8 @@ do_install() {
     fi
 }
 
-# A library without a version, opened by its name; it comes stripped.
-PACKAGES = "${PN}-models ${PN}"
+# A library without a version, opened by its name.
+PACKAGES = "${PN}-dbg ${PN}-models ${PN}"
 FILES:${PN} = "${libdir}/libonnxruntime.so"
 FILES:${PN}-models = "${datadir}/nina/wake"
-INSANE_SKIP:${PN} += "already-stripped ldflags"
+INSANE_SKIP:${PN} += "ldflags"
