@@ -9,9 +9,8 @@ LIC_FILES_CHKSUM = "file://src/${NINA_REPO}/LICENSE;md5=3b83ef96387f14655fc854dd
 # Go's name for her module; where it is fetched from is SRC_URI's.
 NINA_REPO = "github.com/nina-ai-dev/nina-car"
 GO_IMPORT = "${NINA_REPO}/core"
-# gRPC alone, and none of the ready-made speech libraries (the car names no local wake word
-# and no local voice detector). In both, because update_modules reads GO_INSTALL only and the
-# compiler GOBUILDFLAGS; without grpc she has no panel and ends at once.
+# gRPC alone, and no speech library linked in: she opens the one for her wake word herself (nina-wake).
+# In both, because update_modules reads GO_INSTALL only and the compiler GOBUILDFLAGS; without grpc she has no panel and ends at once.
 NINA_TAGS = "-tags=grpc,nosherpa"
 GOBUILDFLAGS:append = " ${NINA_TAGS}"
 GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core ${GO_IMPORT}/cmd/nina-car-try"
@@ -53,5 +52,6 @@ RDEPENDS:nina-car-try = "${PN}"
 USERADD_PACKAGES = "${PN}"
 USERADD_PARAM:${PN} = "--system --home-dir ${localstatedir}/lib/nina --no-create-home --shell ${base_sbindir}/nologin --user-group nina"
 SYSTEMD_SERVICE:${PN} = "nina-car-core.service"
-RDEPENDS:${PN} = "nina-car-rules ca-certificates pipewire pipewire-tools"
+RDEPENDS:${PN} = "nina-car-rules nina-wake ca-certificates pipewire pipewire-tools"
+RRECOMMENDS:${PN} += "nina-wake-models"
 RPROVIDES:${PN} += "ivx-nina-base (= ${NINA_CAR})"
