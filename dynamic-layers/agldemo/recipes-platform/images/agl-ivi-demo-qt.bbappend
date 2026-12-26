@@ -7,6 +7,9 @@ IMAGE_INSTALL:append = " wireplumber-config-ivx-aud"
 IMAGE_INSTALL:append = " ivx-etcd etcd-cpp-apiv3 grpc protobuf nanopb-runtime kernel-module-tipc"
 # The Databroker setting of a service that is not in the image (packagegroup-agl-ivi-services).
 IMAGE_INSTALL:remove = "agl-service-hvac-systemd-databroker"
+# AGL's own demonstration applications, whose place the System UI and its plugins have, and two tools that nobody uses in a car. By AGL's names:
+# "hvac" and "radio" are its programs, not ivx-plugin-climate nor ivx-plugin-web-radio.
+IMAGE_INSTALL:remove = "dashboard hvac mediaplayer messaging phone radio settings ondemandnavi camera-gstreamer mc screen"
 # What the image says of itself, for IVI Core, ivx-audiod and the plugin installer (ivx-hmi
 # ivi-core/README.md). IVX_PLUGIN_INSTALL = "1" makes a development image: it carries the
 # installer, and plugins in /var/lib/ivx/plugins are loaded. IVX_PLUGIN_LISTING is
