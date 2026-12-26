@@ -26,6 +26,8 @@ PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
 # market: a person installs, updates and removes plugins in Settings (ivx-hmi market/README.md). Off as it stands. It needs the update module
 # ivx-bundle with mender-artifact on the target, and /etc/ivx/marketplace.json, which names the server: without it the car has no marketplace.
 PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
+# google: the person's Google account (package ivx-plugin-google). Off as it stands. Needs an ivx-hmi from 05d646a on.
+PACKAGECONFIG[google] = "-DIVX_GOOGLE=ON,-DIVX_GOOGLE=OFF"
 
 do_configure:append() {
     grep -q 'IVX_AGL_PROTOCOLS_FOUND:INTERNAL=1' ${B}/CMakeCache.txt || \
@@ -40,7 +42,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-plugin-google ivx-google-unit ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
@@ -122,6 +124,19 @@ INSANE_SKIP:ivx-plugin-settings += "libdir"
 SUMMARY:ivx-plugin-screen = "Nina's word for what stands on the screen"
 FILES:ivx-plugin-screen = "${datadir}/ivx/plugins/screen"
 RDEPENDS:ivx-plugin-screen = "ivx-system-ui nina-car-core"
+# Its process is a user of its own (DynamicUser), to whom systemd gives the sign-in's two files out of Nina's folder: so from a unit and
+# not from Theia's supervisor. It does not ask for nina-car-core, which would tie it to one build of her core.
+SUMMARY:ivx-plugin-google = "The person's Google account: process and view"
+FILES:ivx-plugin-google = "${datadir}/ivx/plugins/google ${libexecdir}/ivx/google"
+RDEPENDS:ivx-plugin-google = "ivx-system-ui ca-certificates"
+INSANE_SKIP:ivx-plugin-google += "libdir"
+# Its units are a package beside it: the marketplace updates the plugin alone, and a package from there brings no unit. Only a bundle has this one.
+SUMMARY:ivx-google-unit = "What starts the Google plugin, and gives it the sign-in"
+FILES:ivx-google-unit = "${@bb.utils.contains('PACKAGECONFIG', 'google', '${systemd_system_unitdir}/ivx-google.service \
+                          ${systemd_system_unitdir}/ivx-google.path ${systemd_system_unitdir}/ivx-google-again@.service', '', d)}"
+RDEPENDS:ivx-google-unit = "ivx-plugin-google"
+SYSTEMD_PACKAGES += "${@bb.utils.contains('PACKAGECONFIG', 'google', 'ivx-google-unit', '', d)}"
+SYSTEMD_SERVICE:ivx-google-unit = "${@bb.utils.contains('PACKAGECONFIG', 'google', 'ivx-google.service ivx-google.path', '', d)}"
 INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
