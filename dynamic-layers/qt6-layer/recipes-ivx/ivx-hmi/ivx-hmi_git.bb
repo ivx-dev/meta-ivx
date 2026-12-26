@@ -19,7 +19,10 @@ DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools
            curl nlohmann-json expat"
 EXTRA_OECMAKE += "-DIVX_THEIA=ON"
 # pane: the left pane under its rules (ivx-hmi experience/rules), with their engine. Off as it stands.
-PACKAGECONFIG ??= ""
+PACKAGECONFIG ??= "climate"
+# climate: ivx-hmi's simple climate (package ivx-plugin-hvac). A build with a climate of its own, which has the same name and the same folders,
+# says PACKAGECONFIG:remove:pn-ivx-hmi = "climate". Needs an ivx-hmi that has IVX_HVAC.
+PACKAGECONFIG[climate] = "-DIVX_HVAC=ON,-DIVX_HVAC=OFF"
 PACKAGECONFIG[pane] = "-DIVX_PANE_RULES=ON,-DIVX_PANE_RULES=OFF,metis-rt"
 # screen: Nina brings an application onto the screen by a word (package ivx-plugin-screen). Off as it stands.
 PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
@@ -42,7 +45,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-hvac ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-plugin-google ivx-google-unit ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ${@bb.utils.contains('PACKAGECONFIG', 'climate', 'ivx-plugin-hvac', '', d)} ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-plugin-google ivx-google-unit ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
