@@ -32,7 +32,7 @@ PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
 # Where the marketplace is, for /etc/ivx/marketplace.json: an https address. What comes from it counts by its signature alone. Empty: the file
 # is another package's.
 IVX_MARKET_SERVER ??= "https://raw.githubusercontent.com/ivx-dev/ivx-plugins/main/market"
-# google: the person's Google account (package ivx-plugin-google). Off as it stands. Needs an ivx-hmi from 05d646a on.
+# google: the person's Google account (package ivx-plugin-google). Off as it stands. Needs an ivx-hmi from 4420d10 on: its units wait for the plugin.
 PACKAGECONFIG[google] = "-DIVX_GOOGLE=ON,-DIVX_GOOGLE=OFF"
 
 do_configure:append() {
@@ -138,13 +138,12 @@ RDEPENDS:ivx-plugin-screen = "ivx-system-ui nina-car-core"
 # not from Theia's supervisor. It does not ask for nina-car-core, which would tie it to one build of her core.
 SUMMARY:ivx-plugin-google = "The person's Google account: process and view"
 FILES:ivx-plugin-google = "${datadir}/ivx/plugins/google ${libexecdir}/ivx/google"
-RDEPENDS:ivx-plugin-google = "ivx-system-ui ca-certificates"
+RDEPENDS:ivx-plugin-google = "ivx-system-ui ca-certificates ivx-google-system"
 INSANE_SKIP:ivx-plugin-google += "libdir"
 # Its units are a package beside it: the marketplace updates the plugin alone, and a package from there brings no unit. Only a bundle has this one.
 SUMMARY:ivx-google-system = "What starts the Google plugin, and gives it the sign-in"
 FILES:ivx-google-system = "${@bb.utils.contains('PACKAGECONFIG', 'google', '${systemd_system_unitdir}/ivx-google.service \
                           ${systemd_system_unitdir}/ivx-google.path ${systemd_system_unitdir}/ivx-google-again@.service', '', d)}"
-RDEPENDS:ivx-google-system = "ivx-plugin-google"
 SYSTEMD_PACKAGES += "${@bb.utils.contains('PACKAGECONFIG', 'google', 'ivx-google-system', '', d)}"
 SYSTEMD_SERVICE:ivx-google-system = "${@bb.utils.contains('PACKAGECONFIG', 'google', 'ivx-google.service ivx-google.path', '', d)}"
 INSANE_SKIP:${PN}-dbg += "libdir"
