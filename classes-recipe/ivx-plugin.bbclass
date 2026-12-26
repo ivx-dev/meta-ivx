@@ -1,7 +1,5 @@
-# A plugin's package runs with the base that it was built against and with no other: it requires exactly that build of the
-# System UI (ivx-hmi's commit). So a new base alone is refused by the package manager while an old plugin is installed, and
-# an old plugin is refused on a new base. All of them together pass (the owner, 25 December 2026: they come as one bundle).
-#
-# For a recipe outside ivx-hmi: `inherit ivx-plugin`; SRCREV_hmi is the image's own commit of ivx-hmi, as its view needs anyway.
-IVX_BASE_BUILD ?= "${SRCREV_hmi}"
-RDEPENDS:${PN}:append = " ivx-base (= ${IVX_BASE_BUILD})"
+# A plugin's package outside ivx-hmi: `inherit ivx-plugin`. It runs with every System UI that has the plugin interface it was built with, and
+# with no other: the package manager refuses the rest, in both directions. IVX_INTERFACE_FILE says where the recipe has the
+# ivx-hmi that it builds with, if not in ${UNPACKDIR}/hmi. Never the image's: another number than what is inside would be no check.
+inherit ivx-plugin-interface
+RDEPENDS:${PN}:append = " ivx-plugin-interface"

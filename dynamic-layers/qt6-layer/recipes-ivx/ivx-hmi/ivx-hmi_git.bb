@@ -8,7 +8,8 @@ PR = "r1"
 
 SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply"
 
-inherit qt6-cmake pkgconfig systemd python3native
+inherit qt6-cmake pkgconfig systemd python3native ivx-plugin-interface
+IVX_INTERFACE_FILE = "${S}/plugins/INTERFACE"
 
 # agl-compositor: its protocol files. Without them the System UI is built as an ordinary
 # window, so the configure step below refuses that.
@@ -51,6 +52,7 @@ SYSTEMD_SERVICE:ivx-system-ui = "ivx-system-ui.service"
 FILES:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', '${libexecdir}/ivx/ivx-plugind ${datadir}/ivx/INTERFACE \
                           ${systemd_system_unitdir}/ivx-plugind.socket ${systemd_system_unitdir}/ivx-plugind@.service \
                           ${systemd_system_unitdir}/ivx-plugind-look.timer ${systemd_system_unitdir}/ivx-plugind-look@.service', '', d)}"
+RDEPENDS:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', 'ca-certificates', '', d)}"
 SYSTEMD_SERVICE:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', 'ivx-plugind.socket ivx-plugind-look.timer', '', d)}"
 
 FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.service \
@@ -124,14 +126,14 @@ INSANE_SKIP:${PN}-dbg += "libdir"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
 
-# Each plugin asks for exactly the System UI of its own build, and for exactly the core of Nina that it was built for, where
-# it needs her (classes-recipe/ivx-plugin.bbclass says why).
+# Each plugin asks for the plugin interface that it was built with (classes-recipe/ivx-plugin-interface.bbclass), and for exactly the core of
+# Nina that it was built for, where it needs her. ivx-base, the exact build, is for plugins from before 27 December 2026.
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
-RPROVIDES:ivx-system-ui += "ivx-base (= ${SRCREV})"
+RPROVIDES:ivx-system-ui += "ivx-base (= ${SRCREV}) ivx-plugin-interface"
 python () {
     for package in d.getVar("PACKAGES").split():
         if package.startswith("ivx-plugin-"):
-            d.appendVar("RDEPENDS:" + package, " ivx-base (= ${SRCREV})")
+            d.appendVar("RDEPENDS:" + package, " ivx-plugin-interface")
             if "nina-car-core" in d.getVar("RDEPENDS:" + package).split():
                 d.appendVar("RDEPENDS:" + package, " ivx-nina-base (= ${NINA_CAR})")
 }
