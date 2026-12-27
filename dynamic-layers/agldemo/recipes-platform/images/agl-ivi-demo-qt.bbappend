@@ -53,6 +53,15 @@ ivx_plugins_check() {
     bbnote "$out"
 }
 
+# Each of them runs as a user of its own, whose is its token too: so before the tokens.
+IVX_PLUGIN_USERS = "${@os.path.normpath(d.getVar('IVX_LAYERDIR') + '/scripts/plugin-users')}"
+ROOTFS_POSTPROCESS_COMMAND:append = " ivx_plugin_users;"
+ivx_plugin_users() {
+    out=$(python3 ${IVX_PLUGIN_USERS} ${IMAGE_ROOTFS} 2>&1) || bbfatal "the plugins' users: $out"
+    bbnote "$out"
+}
+do_rootfs[file-checksums] += "${IVX_PLUGIN_USERS}:True"
+
 # The Databroker trusts a key made for this one image, and only packages that bring an
 # /etc/ivx/vehicle/NAME.scope get a token (IVX-VEH). AGL's published tokens open nothing.
 # 1: the image keeps the key, for a car that makes the tokens of its updated plugins itself (ivx-bundle). It is a secret then.

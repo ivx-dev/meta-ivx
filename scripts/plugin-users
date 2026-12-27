@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Each plugin of an image runs as a user of its own, ivx-NAME: made here for the plugins that are in the image from the start. A plugin that
+comes later gets its user in the car, by the same rule (meta-ivx-emu, ivx-bundle).
+
+    plugin-users ROOTFS            makes them, and says which
+    plugin-users ROOTFS --remove   takes them out again: an empty image has no plugins
+
+The rule: a plugin is a folder of /usr/share/ivx/plugins or a group ivx-NAME of Theia's tree; numbers 899 down to 700, the comment
+"IVX plugin NAME", no login, no home. A user of that name and comment stays (the phone's is the base's); of another comment, the build ends."""
+import re, sys
+from pathlib import Path
+
+LOW, HIGH, LONGEST = 700, 899, 27
+WORD = "IVX plugin "
+
+
+def lines(path):
+    return path.read_text().splitlines() if path.is_file() else []
+
+
+def names(root):
+    tree = [p.stem[4:] for p in (root / "usr/lib/theia/tree.d").glob("ivx-*.json")]
+    folders = [p.name for p in (root / "usr/share/ivx/plugins").glob("*") if p.is_dir()]
+    return sorted(set(tree + folders))
+
+
+def main(root, remove=False):
+    files = {n: root / "etc" / n for n in ("passwd", "group", "shadow", "gshadow")}
+    has = {n: lines(f) for n, f in files.items()}
+    users = {w[0]: w for w in (l.split(":") for l in has["passwd"])}
+    groups = {w[0]: w for w in (l.split(":") for l in has["group"])}
+    if remove:
+        ours = {n for n, w in users.items() if w[4].startswith(WORD) and LOW <= int(w[2]) <= HIGH}
+        has = {n: [l for l in ls if l.split(":")[0] not in ours] for n, ls in has.items()}
+        said = ours
+    else:
+        said, taken = [], {int(w[2]) for w in [*users.values(), *groups.values()]}
+        for one in names(root):
+            name = f"ivx-{one}"
+            if not re.fullmatch(r"[a-z][a-z0-9-]*", one) or len(one) > LONGEST:
+                raise SystemExit(f"{one}: no name for a user")
+            if name in users:
+                if users[name][4] != WORD + one:
+                    raise SystemExit(f"{name} is {users[name][4] or 'another user'}")
+                continue
+            if name in groups:
+                raise SystemExit(f"{name} is another's group")
+            number = next((n for n in range(HIGH, LOW - 1, -1) if n not in taken), None)
+            if number is None:
+                raise SystemExit("no number is left for a plugin's user")
+            taken.add(number)
+            has["passwd"].append(f"{name}:x:{number}:{number}:{WORD}{one}:/nonexistent:/sbin/nologin")
+            has["group"].append(f"{name}:x:{number}:")
+            has["shadow"].append(f"{name}:!:::::::")
+            has["gshadow"].append(f"{name}:!::")
+            said.append(name)
+    for n, f in files.items():
+        if f.is_file():             # written in place: its owner and mode stay
+            mode = f.stat().st_mode
+            f.chmod(mode | 0o200)
+            f.write_text("".join(l + "\n" for l in has[n]))
+            f.chmod(mode)
+    print("removed:" if remove else "made:", *sorted(said))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], ["--remove"]):
+        raise SystemExit(__doc__)
+    main(Path(sys.argv[1]), bool(sys.argv[2:]))
