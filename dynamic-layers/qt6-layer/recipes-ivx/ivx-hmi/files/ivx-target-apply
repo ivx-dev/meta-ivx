@@ -9,6 +9,7 @@ D=$R/etc/ivx/target.d
 MARK=$R/var/lib/ivx/target-zone          # the zone that was set here, and by nobody else
 AUDIO=$R/etc/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf
 AA=$D/android-auto.env                   # read by Android Auto's bridge when it starts; here only looked at
+NINA=$D/nina.env                        # the same, by Nina's core
 say() { echo "ivx-target-apply: $*" >&2; }
 
 settings() { tr -d ' \t\r\n' < "$D/target.json" | sed -n 's/^{.*"settings":\[\([^]]*\)\].*}$/\1/p' | tr ',' '\n' | sed 's/^"\(.*\)"$/\1/'; }
@@ -45,6 +46,8 @@ for one in $named; do
     audio) [ -s "$AUDIO" ] || { say "the sound's file is not there"; bad=1; } ;;
     android-auto)
         [ -s "$AA" ] && ! grep -qvE '^#|^$|^IVX_AA_(DECODER|CONVERT|VIDEO|MARGINS)=[^ ]+$' "$AA" || { say "Android Auto's file is not there, or says other things than its four"; bad=1; } ;;
+    nina)
+        [ -s "$NINA" ] && ! grep -qvE '^#|^$|^NINA_MIC_ARGS=(-mic-(source [A-Za-z0-9_.-]+|(channels|speech|ref) [0-9]) ?)+$' "$NINA" || { say "Nina's file is not there, or says other things than her microphone"; bad=1; } ;;
     *) say "this software knows no setting $one"; bad=1 ;;
     esac
 done

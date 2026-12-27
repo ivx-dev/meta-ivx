@@ -13,6 +13,8 @@ IVX_CONFIG_ZONE ?= "${@os.path.realpath('/etc/localtime').partition('/zoneinfo/'
 IVX_CONFIG_AUDIO ?= ""
 # What Android Auto's picture asks of the board (IVX_AA_DECODER, IVX_AA_CONVERT, IVX_AA_VIDEO, IVX_AA_MARGINS), a file in UNPACKDIR; "" for the image's own.
 IVX_CONFIG_ANDROID_AUTO ?= ""
+# Nina's microphone, where the board has one of its own for her: NINA_MIC_ARGS, her core's flags -mic-*. A file in UNPACKDIR; "" for the default one.
+IVX_CONFIG_NINA ?= ""
 RPROVIDES:${PN} += "ivx-config"
 RCONFLICTS:${PN} += "ivx-config"
 RDEPENDS:${PN} += "ivx-config-schema (= 1)"
@@ -34,6 +36,10 @@ do_install() {
     if [ -n "${IVX_CONFIG_ANDROID_AUTO}" ]; then
         install -m 0644 ${UNPACKDIR}/${IVX_CONFIG_ANDROID_AUTO} ${D}${sysconfdir}/ivx/target.d/android-auto.env
         set="${set:+$set, }\"android-auto\""
+    fi
+    if [ -n "${IVX_CONFIG_NINA}" ]; then
+        install -m 0644 ${UNPACKDIR}/${IVX_CONFIG_NINA} ${D}${sysconfdir}/ivx/target.d/nina.env
+        set="${set:+$set, }\"nina\""
     fi
     [ -n "$set" ] || bbfatal "it sets nothing"
     printf '{\n  "schema": 1,\n  "target": "%s",\n  "device_type": "%s",\n  "settings": [%s]\n}\n' "${IVX_CONFIG_TARGET}" "${IVX_CONFIG_DEVICE}" "$set" > ${D}${sysconfdir}/ivx/target.d/target.json
