@@ -13,7 +13,7 @@ IVX_CONFIG_ZONE ?= "${@os.path.realpath('/etc/localtime').partition('/zoneinfo/'
 IVX_CONFIG_AUDIO ?= ""
 # What Android Auto's picture asks of the board (IVX_AA_DECODER, IVX_AA_CONVERT, IVX_AA_VIDEO, IVX_AA_MARGINS), a file in UNPACKDIR; "" for the image's own.
 IVX_CONFIG_ANDROID_AUTO ?= ""
-# Nina's microphone, where the board has one of its own for her: NINA_MIC_ARGS, her core's flags -mic-*. A file in UNPACKDIR; "" for the default one.
+# Nina's microphone, where the board has one of its own for her: NINA_MIC_ARGS=-audio and the name of her part for it. A file in UNPACKDIR; "" for the default one.
 IVX_CONFIG_NINA ?= ""
 RPROVIDES:${PN} += "ivx-config"
 RCONFLICTS:${PN} += "ivx-config"

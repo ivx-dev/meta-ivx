@@ -11,7 +11,8 @@ NINA_REPO = "github.com/nina-ai-dev/nina-car"
 GO_IMPORT = "${NINA_REPO}/core"
 # gRPC alone, and no speech library linked in: she opens the one for her wake word herself (nina-wake).
 # In both, because update_modules reads GO_INSTALL only and the compiler GOBUILDFLAGS; without grpc she has no panel and ends at once.
-NINA_TAGS = "-tags=grpc,nosherpa"
+# pipewire: her microphone and voice are streams of PipeWire's library; without it she starts deaf.
+NINA_TAGS = "-tags=grpc,nosherpa,pipewire"
 GOBUILDFLAGS:append = " ${NINA_TAGS}"
 GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core ${GO_IMPORT}/cmd/nina-car-try"
 
@@ -23,9 +24,9 @@ require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
 
-inherit go-mod go-mod-update-modules systemd useradd
+inherit go-mod go-mod-update-modules pkgconfig systemd useradd
 
-DEPENDS = "metis-rt theia-node"
+DEPENDS = "metis-rt theia-node pipewire"
 # Go's own library is in the program: she is the only Go program with it.
 GO_DYNLINK = ""
 GO_LINKSHARED = ""

@@ -6,8 +6,10 @@ Wants=network-online.target
 After=network-online.target systemd-modules-load.service ivx-audiod.service
 
 [Service]
-ExecStart=/usr/bin/nina-car-core -home /var/lib/nina -grpc unix:/run/nina/core.sock -rules /usr/share/nina/rules/personality -plugins /usr/share/ivx/plugins -sound -audio-port /run/ivx/audio.sock -panel-group $NINA_MIC_ARGS
-# Which microphone, where the board has one of its own for her: the configuration package's word. Without it the default one, mono.
+ExecStart=/usr/bin/nina-car-core -home /var/lib/nina -grpc unix:/run/nina/core.sock -rules /usr/share/nina/rules/personality -plugins /usr/share/ivx/plugins -audio-port /run/ivx/audio.sock -panel-group $NINA_MIC_ARGS
+# Her dialogue opens her microphone and her voice itself, through PipeWire: -audio and the name of a part of hers. The board's is the
+# configuration package's word; without it the default microphone, with no echo reference. Without -audio she would be deaf.
+Environment="NINA_MIC_ARGS=-audio pipewire"
 EnvironmentFile=-/etc/ivx/target.d/nina.env
 User=nina
 Group=nina
