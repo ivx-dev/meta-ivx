@@ -12,6 +12,8 @@ Environment=LANG=C.utf8
 # The socket applications get lets nobody change another one's stream (61-ivx-access.conf).
 Environment=PIPEWIRE_REMOTE=pipewire-0-manager
 RuntimeDirectory=ivx
+# Kept over a restart, not over a stop: a marker there says that a call was muted, and the next one keeps it so (audiod/README.md).
+RuntimeDirectoryPreserve=restart
 ExecStart=/usr/bin/ivx-audiod
 Restart=always
 RestartSec=1
