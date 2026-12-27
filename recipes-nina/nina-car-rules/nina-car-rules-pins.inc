@@ -4,4 +4,4 @@
 NINA_CAR_PERSONALITY = "7b87908c463834fcc3e06e9643b5b0b23957df84"
 NINA_NARRATIVES = "06eacc96d6400cbac3883b7784d6c29e65d5fbb2"
 # nina-car's own commit: what was built for her asks for exactly this one (ivx-nina-base).
-NINA_CAR = "b1702d424ffa2910e69095421234257d0a9b1214"
+NINA_CAR = "d1db87b277e7fd00fec2b5c4cc42dda9ce9164e6"
