@@ -21,6 +21,9 @@ RuntimeDirectoryMode=0750
 # Microphone and speaker: the applications' PipeWire socket.
 SupplementaryGroups=pipewire
 Environment=PIPEWIRE_RUNTIME_DIR=/run/pipewire
+# PipeWire's library may raise her sound threads to real time, and does so by itself; the rest of her runs as everybody.
+# Under its own threads (88), as the session manager's are.
+LimitRTPRIO=83
 Restart=always
 RestartSec=2
 # 78: another process has her address; starting again does not help.
