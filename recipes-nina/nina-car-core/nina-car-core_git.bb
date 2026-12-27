@@ -14,6 +14,8 @@ GO_IMPORT = "${NINA_REPO}/core"
 # pipewire: her microphone and voice are streams of PipeWire's library; without it she starts deaf.
 NINA_TAGS = "-tags=grpc,nosherpa,pipewire"
 GOBUILDFLAGS:append = " ${NINA_TAGS}"
+# PipeWire's .pc file asks for this flag, and Go takes from a .pc file only the flags on its own list.
+export CGO_CFLAGS_ALLOW = "-fno-strict-overflow"
 GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core ${GO_IMPORT}/cmd/nina-car-try"
 
 SRC_URI = "git://github.com/ivx-dev/nina-car.git;protocol=https;branch=main;destsuffix=${@os.path.basename(d.getVar('S'))}/src/${NINA_REPO} \
