@@ -21,4 +21,9 @@ EXTRA_OECMAKE = "-DTHEIA=${S}"
 
 # Static only.
 ALLOW_EMPTY:${PN} = "1"
-FILES:${PN}-dev += "${libdir}/cmake"
+# Theia's Go module, as it stands in the same tree, for a Go program that is a node (nina-car-core).
+do_install:append() {
+    install -d ${D}${datadir}/theia
+    cp -r --no-preserve=ownership ${S}/go ${D}${datadir}/theia/go
+}
+FILES:${PN}-dev += "${libdir}/cmake ${datadir}/theia"

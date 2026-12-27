@@ -25,13 +25,19 @@ require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
 
 inherit go-mod go-mod-update-modules systemd useradd
 
-DEPENDS = "metis-rt"
+DEPENDS = "metis-rt theia-node"
 # Go's own library is in the program: she is the only Go program with it.
 GO_DYNLINK = ""
 GO_LINKSHARED = ""
 
 # An image was once built with rules of another ontology than hers: she did not start in it (25 December 2026).
 do_configure:append() {
+    # Theia's Go module out of the Theia that this image is built from, not as the zip that her go.mod names; nothing is fetched for it.
+    # Her go.mod is changed in the work folder alone, with a relative path, which Go writes into the program.
+    # nina-car-core-go-mods.inc has therefore no line for it: do_update_modules would write one again.
+    rm -rf ${S}/src/${NINA_REPO}/theia-go
+    cp -r ${STAGING_DATADIR}/theia/go ${S}/src/${NINA_REPO}/theia-go
+    (cd ${S}/src/${GO_IMPORT} && ${GO} mod edit -replace github.com/perotheia/theia/go=../theia-go)
     pins=${S}/src/${NINA_REPO}/.github/workflows/ci.yml
     grep -q "PIN_CAR_PERSONALITY: ${NINA_CAR_PERSONALITY}$" $pins && grep -q "PIN_NARRATIVES: ${NINA_NARRATIVES}$" $pins ||
         bbfatal "nina-car-rules-pins.inc is not what nina-car ${SRCREV} was made with: $(grep -E 'PIN_(CAR_PERSONALITY|NARRATIVES)' $pins | tr '\n' ' ')"
