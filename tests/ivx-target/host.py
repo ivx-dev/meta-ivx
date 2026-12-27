@@ -4,7 +4,7 @@ APPLY = pathlib.Path(__file__).resolve().parents[2] / "dynamic-layers/qt6-layer/
 SHELL = sys.argv[1:] or ["sh"]
 wrong = 0
 
-def case(what, settings=None, zone=None, before="UTC", mark=None, audio=None, args=(), rc=0, after="UTC", marked=None, manifest=None):
+def case(what, settings=None, zone=None, before="UTC", mark=None, audio=None, aa=None, args=(), rc=0, after="UTC", marked=None, manifest=None):
     global wrong
     with tempfile.TemporaryDirectory() as t:
         r = pathlib.Path(t)
@@ -17,6 +17,7 @@ def case(what, settings=None, zone=None, before="UTC", mark=None, audio=None, ar
         if zone is not None: (d / "zone").write_text(zone)
         if mark: (r / "var/lib/ivx").mkdir(parents=True); (r / "var/lib/ivx/target-zone").write_text(mark)
         if audio is not None: f = r / "etc/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf"; f.parent.mkdir(parents=True); f.write_text(audio)
+        if aa is not None: (d / "android-auto.env").write_text(aa)
         for _ in range(1 if args else 2):       # a second time changes nothing
             p = subprocess.run([*SHELL, str(APPLY), *args], env={**os.environ, "IVX_TARGET_ROOT": t}, capture_output=True, text=True)
             is_ = os.readlink(r / "etc/localtime").partition("/zoneinfo/")[2]; m = (r / "var/lib/ivx/target-zone").exists()
@@ -36,6 +37,10 @@ case("no zone file: a no", ["zone"], rc=1)
 case("a zone file that no setting names is not used", ["audio"], "Asia/Tokyo\n", audio="x")
 case("the sound's file is there", ["zone", "audio"], "Asia/Tokyo\n", audio="x", after="Asia/Tokyo")
 case("the sound's file is missing: a no, the zone set all the same", ["zone", "audio"], "Asia/Tokyo\n", rc=1, after="Asia/Tokyo")
+case("Android Auto's file is there", ["android-auto"], aa="# why\n\nIVX_AA_CONVERT=videoconvert!video/x-raw,format=BGRx\n")
+case("Android Auto's file is missing: a no", ["android-auto"], rc=1)
+case("Android Auto's file is empty: a no", ["android-auto"], aa="", rc=1)
+case("Android Auto's file says something else: a no", ["android-auto"], aa="IVX_AA_VIDEO=1280x720\nLD_PRELOAD=/tmp/x\n", rc=1)
 case("a setting of a later form: a no", ["zone", "radio"], "Asia/Tokyo\n", rc=1, after="Asia/Tokyo")
 case("a manifest that is none: a no", manifest="{}", rc=1)
 case("--check changes nothing", ["zone"], "Asia/Tokyo\n", args=["--check"], rc=1, after="UTC", marked=False)
