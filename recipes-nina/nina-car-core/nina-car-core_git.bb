@@ -1,7 +1,7 @@
 SUMMARY = "Nina's core in the car"
 DESCRIPTION = "nina-car-core: her dialogue, her rules' runtime, her panel on a Unix socket and her port to the \
-car's plugins (Theia, TIPC 0xd0495305). A unit of its own and no child of Theia's supervisor: a plugin \
-that keeps dying, or the supervisor's restart, does not end her."
+car's plugins (Theia, TIPC 0xd0495305). A child of Theia's supervisor, in a group of its own with a user of its own: \
+a plugin that keeps dying does not end her, and she is started again without end."
 HOMEPAGE = "https://github.com/ivx-dev/nina-car"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://src/${NINA_REPO}/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
@@ -19,14 +19,14 @@ export CGO_CFLAGS_ALLOW = "-fno-strict-overflow"
 GO_INSTALL = "${NINA_TAGS} ${GO_IMPORT}/cmd/nina-car-core ${GO_IMPORT}/cmd/nina-car-try"
 
 SRC_URI = "git://github.com/ivx-dev/nina-car.git;protocol=https;branch=main;destsuffix=${@os.path.basename(d.getVar('S'))}/src/${NINA_REPO} \
-           file://nina-car-core.service file://nina.yaml"
+           file://nina.json file://nina.conf file://nina.yaml"
 SRCREV = "${NINA_CAR}"
 PV = "0.1+git"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
 
-inherit go-mod go-mod-update-modules pkgconfig systemd useradd
+inherit go-mod go-mod-update-modules pkgconfig useradd
 
 DEPENDS = "metis-rt theia-node pipewire"
 # Go's own library is in the program: she is the only Go program with it.
@@ -49,7 +49,11 @@ do_configure:append() {
 do_install:append() {
     # Her program only: no Go sources in the image or its development package.
     rm -rf ${D}${libdir}/go
-    install -D -m 0644 ${UNPACKDIR}/nina-car-core.service ${D}${systemd_system_unitdir}/nina-car-core.service
+    # What Theia's supervisor starts (IVX-PLT-SUP). Her microphone and her voice she opens herself, through PipeWire: -audio and the name of a part
+    # of hers. The board's is the configuration package's word (nina.env); without it the default microphone, with no echo reference.
+    install -D -m 0644 ${UNPACKDIR}/nina.json ${D}${nonarch_libdir}/theia/tree.d/nina.json
+    sed -i 's/@VERSION@/${PV}/' ${D}${nonarch_libdir}/theia/tree.d/nina.json
+    install -D -m 0644 ${UNPACKDIR}/nina.conf ${D}${nonarch_libdir}/tmpfiles.d/nina.conf
     install -D -m 0644 ${UNPACKDIR}/nina.yaml ${D}${sysconfdir}/ivx/services.d/nina.yaml
 }
 
@@ -60,7 +64,10 @@ RDEPENDS:nina-car-try = "${PN}"
 
 USERADD_PACKAGES = "${PN}"
 USERADD_PARAM:${PN} = "--system --home-dir ${localstatedir}/lib/nina --no-create-home --shell ${base_sbindir}/nologin --user-group nina"
-SYSTEMD_SERVICE:${PN} = "nina-car-core.service"
+# The applications' PipeWire socket is that group's.
+GROUPADD_PARAM:${PN} = "--system pipewire"
+GROUPMEMS_PARAM:${PN} = "--group pipewire --add nina"
+FILES:${PN} += "${nonarch_libdir}/theia/tree.d/nina.json ${nonarch_libdir}/tmpfiles.d/nina.conf"
 RDEPENDS:${PN} = "nina-car-rules nina-wake ca-certificates pipewire pipewire-tools"
 RRECOMMENDS:${PN} += "nina-wake-models"
 RPROVIDES:${PN} += "ivx-nina-base (= ${NINA_CAR})"

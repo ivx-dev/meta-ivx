@@ -59,7 +59,7 @@ PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-w
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
-                       ${datadir}/ivx/experience.rules"
+                       ${datadir}/ivx/experience.rules ${libexecdir}/ivx/ivx-plugins"
 CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env ${sysconfdir}/ivx/marketplace.json"
 # qtimageformats: the cards' grounds are WebP pictures
 RDEPENDS:ivx-system-ui = "agl-compositor ivx-font-roboto-flex ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
