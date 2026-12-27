@@ -67,7 +67,8 @@ class Car:
         (self.run / "wp/62-ivx-call.conf").write_text(call)
         for f in OURS.glob("*.lua"):
             shutil.copy(f, self.run / "scripts")
-        shutil.copy(OURS / "60-ivx-access.conf", self.run / "pw")
+        for f in ("60-ivx-access.conf", "60-ivx-clock.conf"):
+            shutil.copy(OURS / f, self.run / "pw")
         (self.run / "pw/80-rig.conf").write_text(RIG % (MIC if mic else ""))
 
     def start(self, *command, socket=MANAGER, out=None, **more):
@@ -110,9 +111,9 @@ class Car:
         wait(lambda: self.look()[2].get("default.audio.sink"), "the default sink")
         return self
 
-    def stream(self, what, name, role, target=None):
+    def stream(self, what, name, role, target=None, latency=None):
         props = f'{{ node.name = "{name}"' + (f' target.object = "{target}"' if target else "") + " }"
-        args = [what, "--raw", "--rate=16000", "--channels=1", "--format=s16", f"--media-role={role}", "-P", props]
+        args = [what, "--raw", "--rate=16000", "--channels=1", "--format=s16", f"--media-role={role}", *([f"--latency={latency}"] if latency else []), "-P", props]
         if what == "pw-play":
             return self.start(*args, "/dev/zero", socket=APPLICATION)
         return self.start(*args, "-", socket=APPLICATION, out=name)
@@ -214,6 +215,21 @@ def nina(car):
     assert not [n for n in CALL if states.get(n) == "running"], states
 
 
+def step(car):
+    """Who asks for a small step does not get the graph under 1024 frames: Nina's 20 ms, and a call's canceller."""
+    def steps():
+        said = car.start("pw-top", "-b", "-n", "3", stdout=subprocess.PIPE).communicate(timeout=15)[0].decode()
+        return {x[2] for x in map(str.split, said.splitlines()) if x and x[-1] == "rig-speakers" and x[0] == "R" and x[2] != "0"}
+
+    car.up(*CALL)
+    car.stream("pw-record", "nina", "Communication", latency="320")
+    wait(lambda: car.heard("nina") > 8000, "the microphone at Nina")
+    assert steps() == {"1024"}, f"with Nina's microphone: {steps()}"
+    car.stream("pw-play", "aa-far", "Call")
+    car.linked(("aa-far", "ivx.call.sink"), *ROUND)
+    assert steps() == {"1024"}, f"with a call: {steps()}"
+
+
 def nobody(car):
     """No microphone in the car: who records is told so, or waits, and is not given the canceller's empty end."""
     car.up(*CALL)
@@ -310,7 +326,7 @@ def without(car):
     car.microphone("bluez_output.phone", "aa-near")
 
 
-CASES = {"idle": idle, "phone": phone, "program": program, "nina": nina, "nobody": nobody, "manager": manager, "music": music, "daemon": daemon, "rules": rules, "without": without}
+CASES = {"idle": idle, "phone": phone, "program": program, "nina": nina, "step": step, "nobody": nobody, "manager": manager, "music": music, "daemon": daemon, "rules": rules, "without": without}
 CONTROLS = [("nina", "Communication led to the canceller as well", '[ "Call" ]', '[ "Call", "Communication" ]'),
             ("program", "the role Call named nowhere", '[ "Call" ]', "[ ]"),
             ("program", "the sink not marked as a role's", "policy.role-based.target = true", "policy.role-based.target = false"),
@@ -320,7 +336,7 @@ CONTROLS = [("nina", "Communication led to the canceller as well", '[ "Call" ]',
             ("rules", "the phone's voice not sent to the canceller", 'target.object = "ivx.call.sink"', 'target.object = "x"')]
 
 # The hook that mutes a call's microphone at its birth, one of its three kinds left out
-HOOKS = [("daemon", "the events before the hook", "before"),
+HOOKS = [("daemon", "the events before the hook", "before"), ("step", "no smallest step said", "clock"),
          ("manager", "the canceller's source born open", '"ivx.call.source"'), ("daemon", "the same, all anew", '"ivx.call.source"'),
          ("without", "a phone's stream born open", '"bluez_output.*"'), ("without", "a program's recording stream born open", '"Call"')]
 
@@ -340,6 +356,8 @@ def main(argv):
             conf = car.run / "wp/60-ivx-aud.conf"
             assert "    before = [ support.standard-event-source ]" in conf.read_text()
             conf.write_text(conf.read_text().replace("    before = [ support.standard-event-source ]", ""))
+        elif hook == "clock":
+            (car.run / "pw/60-ivx-clock.conf").unlink()
         elif hook:
             lua = car.run / "scripts/mute-new-streams.lua"
             assert hook in lua.read_text(), hook

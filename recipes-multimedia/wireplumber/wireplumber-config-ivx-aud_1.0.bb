@@ -9,6 +9,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7ca
 
 SRC_URI = "file://60-ivx-aud.conf \
            file://60-ivx-access.conf \
+           file://60-ivx-clock.conf \
            file://61-ivx-access.conf \
            file://62-ivx-call.conf \
            file://call-source.lua \
@@ -24,6 +25,7 @@ do_install() {
     install -D -m 0644 ${UNPACKDIR}/60-ivx-aud.conf ${D}${sysconfdir}/wireplumber/wireplumber.conf.d/60-ivx-aud.conf
     # These two and PIPEWIRE_REMOTE in ivx-audiod.service go together: ivx-audiod's writes are refused on the ordinary socket.
     install -D -m 0644 ${UNPACKDIR}/60-ivx-access.conf ${D}${sysconfdir}/pipewire/pipewire.conf.d/60-ivx-access.conf
+    install -D -m 0644 ${UNPACKDIR}/60-ivx-clock.conf ${D}${sysconfdir}/pipewire/pipewire.conf.d/60-ivx-clock.conf
     install -D -m 0644 ${UNPACKDIR}/61-ivx-access.conf ${D}${sysconfdir}/wireplumber/wireplumber.conf.d/61-ivx-access.conf
     install -D -m 0644 ${UNPACKDIR}/mute-new-streams.lua ${D}${datadir}/wireplumber/scripts/ivx/mute-new-streams.lua
     install -D -m 0644 ${UNPACKDIR}/62-ivx-call.conf ${D}${sysconfdir}/wireplumber/wireplumber.conf.d/62-ivx-call.conf
@@ -34,7 +36,8 @@ FILES:${PN} = "${sysconfdir}/pipewire ${sysconfdir}/wireplumber ${datadir}/wirep
 CONFFILES:${PN} = "${sysconfdir}/wireplumber/wireplumber.conf.d/60-ivx-aud.conf \
     ${sysconfdir}/wireplumber/wireplumber.conf.d/61-ivx-access.conf \
     ${sysconfdir}/wireplumber/wireplumber.conf.d/62-ivx-call.conf \
-    ${sysconfdir}/pipewire/pipewire.conf.d/60-ivx-access.conf"
+    ${sysconfdir}/pipewire/pipewire.conf.d/60-ivx-access.conf \
+    ${sysconfdir}/pipewire/pipewire.conf.d/60-ivx-clock.conf"
 RDEPENDS:${PN} = "wireplumber wireplumber-policy-config-agl"
 
 # In a car that is updated: the graph is built again with these settings, or without them.
