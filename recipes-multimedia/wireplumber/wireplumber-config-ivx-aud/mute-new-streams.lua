@@ -12,6 +12,12 @@
 -- The subject is the node's id, because PipeWire passes a property on only to a
 -- client that may see its subject. Ids are used again, so the value is the serial.
 
+-- A call's microphone, the car's end of it, is born muted the same way: the echo canceller's source, a phone's stream, a program's
+-- recording stream of the role Call. AUD unmutes it when the call has its turn and the driver did not mute it. While AUD is away, or this
+-- process or PipeWire starts anew, nothing goes to the phone: a driver who believes they are muted is not heard.
+-- So this one takes the streams too that were there before this process. A playback stream that was is left as AUD has it: AUD does
+-- not write again for a second mark, and what plays would stay silent.
+
 Script.async_activation = true
 
 marks = ImplMetadata ("ivx-aud")
@@ -24,6 +30,16 @@ marks:activate (Features.ALL, function (_, e)
   end
 end)
 
+function mute (node, why)
+  Log.info (node, "ivx: " .. why .. ": " .. tostring (node.properties ["node.name"]))
+  node:set_param ("Props", Pod.Object {
+    "Spa:Pod:Object:Param:Props", "Props",
+    mute = true,
+  })
+  -- After the mute, on the same connection: whoever reads the mark writes later.
+  marks:set (node ["bound-id"], "muted", "Spa:String", tostring (node.properties ["object.serial"]))
+end
+
 SimpleEventHook {
   name = "ivx/mute-new-streams",
   interests = {
@@ -35,15 +51,36 @@ SimpleEventHook {
   execute = function (event)
     local node = event:get_subject ()
     local props = node.properties
+    if tonumber (props ["object.serial"]) < tonumber (marks ["global-properties"] ["object.serial"]) then
+      return    -- there before this process
+    end
     if props ["node.link-group"] ~= nil or props ["media.role"] == "Loopback" then
       return
     end
-    Log.info (node, "ivx: new stream muted until AUD grants focus: " .. tostring (props ["node.name"]))
-    node:set_param ("Props", Pod.Object {
-      "Spa:Pod:Object:Param:Props", "Props",
-      mute = true,
-    })
-    -- After the mute, on the same connection: whoever reads the mark writes later.
-    marks:set (node ["bound-id"], "muted", "Spa:String", tostring (props ["object.serial"]))
+    mute (node, "new stream muted until AUD grants focus")
+  end
+}:register ()
+
+SimpleEventHook {
+  name = "ivx/mute-new-call-microphones",
+  before = "node/create-item",    -- so before anything is linked to it
+  interests = {
+    EventInterest {
+      Constraint { "event.type", "=", "node-added" },
+      Constraint { "node.name", "=", "ivx.call.source" },
+    },
+    EventInterest {
+      Constraint { "event.type", "=", "node-added" },
+      Constraint { "media.class", "=", "Stream/Input/Audio" },
+      Constraint { "node.name", "#", "bluez_output.*" },
+    },
+    EventInterest {
+      Constraint { "event.type", "=", "node-added" },
+      Constraint { "media.class", "=", "Stream/Input/Audio" },
+      Constraint { "media.role", "=", "Call" },
+    },
+  },
+  execute = function (event)
+    mute (event:get_subject (), "a call's microphone muted until AUD says")
   end
 }:register ()
