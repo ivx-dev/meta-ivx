@@ -1,0 +1,4 @@
+# nina-car-daynight says whether it is day or night (ivx-docs IVX-HMI-DAY), from the Vehicle Observer's area of about 11 km, asked over TIPC.
+# It gives this one value and reads nothing: the car's exact place is the navigation's alone (ivx manifests/addresses.yaml).
+group:nina-daynight
+provide:Vehicle.Cabin.Infotainment.HMI.DayNightMode

@@ -1,0 +1,26 @@
+{
+  "name": "nina-daynight",
+  "version": "@VERSION@",
+  "strategy": "one_for_one",
+  "max_restarts": 3,
+  "max_seconds": 10,
+  "on_limit": "stop_group",
+  "retry_after_s": 5,
+  "children": [
+    {
+      "name": "nina_daynight",
+      "type": "worker",
+      "restart": "permanent",
+      "shutdown": 2000,
+      "user": "nina-daynight",
+      "core": false,
+      "start_cmd": ["/usr/bin/nina-car-daynight"],
+      "env": {
+        "IVX_VEHICLE_BROKER": "@BROKER@",
+        "IVX_VEHICLE_BROKER_CA": "@BROKER_CA@",
+        "IVX_VEHICLE_BROKER_NAME": "@BROKER_NAME@",
+        "IVX_VEHICLE_BROKER_TOKEN": "/etc/ivx/vehicle/nina-daynight.token"
+      }
+    }
+  ]
+}
