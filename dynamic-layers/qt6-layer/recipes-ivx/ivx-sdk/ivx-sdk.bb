@@ -16,9 +16,9 @@ TOOLCHAIN_HOST_TASK += "nativesdk-packagegroup-qt6-toolchain-host-essentials nat
 
 # A view: Qt. A process: Theia's node, nanopb, what it speaks with (gRPC, curl, sd-bus), and what the plugins that there are link besides.
 TOOLCHAIN_TARGET_TASK += "qtbase-dev qtdeclarative-dev qtsvg-dev qtshadertools-dev maplibre-native-qt-dev \
-    theia-node-dev theia-node-staticdev nanopb-dev \
+    theia-node-dev theia-node-staticdev nanopb-runtime-dev nanopb-runtime-staticdev \
     grpc-dev protobuf-dev abseil-cpp-dev c-ares-dev re2-dev openssl-dev curl-dev zlib-dev \
-    nlohmann-json-dev sqlite3-dev expat-dev boost-dev systemd-dev \
+    nlohmann-json-dev libsqlite3-dev expat-dev boost-dev systemd-dev \
     pipewire-dev gstreamer1.0-dev gstreamer1.0-plugins-base-dev \
     capnproto-dev capnproto-staticdev libusb1-dev ell-dev"
 
