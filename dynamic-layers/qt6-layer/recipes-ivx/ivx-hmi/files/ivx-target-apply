@@ -10,6 +10,8 @@ MARK=$R/var/lib/ivx/target-zone          # the zone that was set here, and by no
 AUDIO=$R/etc/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf
 AA=$D/android-auto.env                   # read by Android Auto's bridge when it starts; here only looked at
 NINA=$D/nina.env                        # the same, by Nina's core
+BOARD=$D/board.env                      # what the board's firmware is to do at its next start, by name
+FIRMWARE=$R/boot/config.txt              # a Raspberry Pi's
 say() { echo "ivx-target-apply: $*" >&2; }
 
 settings() { tr -d ' \t\r\n' < "$D/target.json" | sed -n 's/^{.*"settings":\[\([^]]*\)\].*}$/\1/p' | tr ',' '\n' | sed 's/^"\(.*\)"$/\1/'; }
@@ -22,6 +24,19 @@ zone() {        # the zone of the file, if there is one of that name
 clock() {       # by one rename: at no moment is there no localtime
     [ "$(is)" = "$1" ] || { ln -sfn "/usr/share/zoneinfo/$1" "$R/etc/localtime.new" && mv "$R/etc/localtime.new" "$R/etc/localtime"; } || return 1
     [ "$(cat "$R/etc/timezone" 2>/dev/null)" = "$1" ] || { echo "$1" > "$R/etc/timezone.new" && mv "$R/etc/timezone.new" "$R/etc/timezone"; }
+}
+
+# The headphone socket as a sound card. After the screen's overlay `dtparam=audio=on` is taken for a parameter of that one, and the socket stays off:
+# an empty `dtoverlay=` before it ends the overlay's part. Nothing else of the file is touched, and a file that is not as expected not at all.
+heard() { awk '{ sub(/\r$/, "") } $0 == "dtparam=audio=on" { n++; ok = (last == "dtoverlay=") } !/^[ \t]*(#|$)/ { last = $0 } END { exit !(n == 1 && ok) }' "$1"; }
+socket() {
+    [ -f "$FIRMWARE" ] && [ "$(tr -d '\r' < "$FIRMWARE" | grep -c -x 'dtparam=audio=on')" = 1 ] || { say "the firmware's file is not there, or has no one line for the sound: not touched"; return 1; }
+    ! heard "$FIRMWARE" || return 0
+    [ -z "$check" ] || return 1
+    awk '{ l = $0; sub(/\r$/, "", l) } l == "dtparam=audio=on" { print "dtoverlay=" } { print }' "$FIRMWARE" > "$FIRMWARE.new" && heard "$FIRMWARE.new" &&
+        [ "$(grep -v -x 'dtoverlay=' "$FIRMWARE.new" | sha256sum)" = "$(grep -v -x 'dtoverlay=' "$FIRMWARE" | sha256sum)" ] &&
+        sync "$FIRMWARE.new" && mv "$FIRMWARE.new" "$FIRMWARE" && sync || { rm -f "$FIRMWARE.new"; return 1; }
+    say "the headphone socket is there from the next start on"
 }
 
 check=
@@ -48,6 +63,12 @@ for one in $named; do
         [ -s "$AA" ] && ! grep -qvE '^#|^$|^IVX_AA_(DECODER|CONVERT|VIDEO|MARGINS)=[^ ]+$' "$AA" || { say "Android Auto's file is not there, or says other things than its four"; bad=1; } ;;
     nina)
         [ -s "$NINA" ] && ! grep -qvE '^#|^$|^NINA_MIC_ARGS=-audio (respeaker|pipewire)$' "$NINA" || { say "Nina's file is not there, or says other things than her microphone"; bad=1; } ;;
+    board)
+        if [ -s "$BOARD" ] && ! grep -qvE '^#|^$|^HEADPHONE_SOCKET=on$' "$BOARD"; then
+            ! grep -qx 'HEADPHONE_SOCKET=on' "$BOARD" || socket || { say "the headphone socket is not set in the firmware's file"; bad=1; }
+        else
+            say "the board's file is not there, or says other things than its headphone socket"; bad=1
+        fi ;;
     *) say "this software knows no setting $one"; bad=1 ;;
     esac
 done

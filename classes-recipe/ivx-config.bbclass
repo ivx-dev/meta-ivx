@@ -15,6 +15,9 @@ IVX_CONFIG_AUDIO ?= ""
 IVX_CONFIG_ANDROID_AUTO ?= ""
 # Nina's microphone, where the board has one of its own for her: NINA_MIC_ARGS=-audio and the name of her part for it. A file in UNPACKDIR; "" for the default one.
 IVX_CONFIG_NINA ?= ""
+# What the board's firmware is to do, by name and never as its file's own words (HEADPHONE_SOCKET=on), a file in UNPACKDIR; "" leaves it alone. It holds from
+# the next start of the board on. Needs an ivx-audiod of 28 December 2026 or later: an earlier one says that it knows no setting `board`.
+IVX_CONFIG_BOARD ?= ""
 RPROVIDES:${PN} += "ivx-config"
 RCONFLICTS:${PN} += "ivx-config"
 RDEPENDS:${PN} += "ivx-config-schema (= 1)"
@@ -40,6 +43,10 @@ do_install() {
     if [ -n "${IVX_CONFIG_NINA}" ]; then
         install -m 0644 ${UNPACKDIR}/${IVX_CONFIG_NINA} ${D}${sysconfdir}/ivx/target.d/nina.env
         set="${set:+$set, }\"nina\""
+    fi
+    if [ -n "${IVX_CONFIG_BOARD}" ]; then
+        install -m 0644 ${UNPACKDIR}/${IVX_CONFIG_BOARD} ${D}${sysconfdir}/ivx/target.d/board.env
+        set="${set:+$set, }\"board\""
     fi
     [ -n "$set" ] || bbfatal "it sets nothing"
     printf '{\n  "schema": 1,\n  "target": "%s",\n  "device_type": "%s",\n  "settings": [%s]\n}\n' "${IVX_CONFIG_TARGET}" "${IVX_CONFIG_DEVICE}" "$set" > ${D}${sysconfdir}/ivx/target.d/target.json

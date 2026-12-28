@@ -48,6 +48,36 @@ case("Nina's file has another flag: a no", ["nina"], nina="NINA_MIC_ARGS=-audio 
 case("Nina's file names a file and no part of hers: a no", ["nina"], nina="NINA_MIC_ARGS=-audio /tmp/x.yaml\n", rc=1)
 case("Nina's file is of the earlier way, with which she would be deaf: a no", ["nina"], nina="NINA_MIC_ARGS=-mic-source a -mic-ref 1\n", rc=1)
 case("Nina's file says something else: a no", ["nina"], nina="NINA_MIC_ARGS=-audio pipewire\nLD_PRELOAD=/tmp/x\n", rc=1)
+# The board's firmware: its file, before and after. A second run changes nothing (case runs twice).
+PI = "# a Pi's\ndtoverlay=vc4-kms-v3d-pi4,cma-256\ndtparam=audio=on\nmax_framebuffers=2\n"; MENDED = PI.replace("dtparam=audio", "dtoverlay=\ndtparam=audio")
+ON = "# why\nHEADPHONE_SOCKET=on\n"
+def firmware(what, board, before, after, args=(), rc=0):
+    global wrong
+    with tempfile.TemporaryDirectory() as t:
+        r = pathlib.Path(t); d = r / "etc/ivx/target.d"; d.mkdir(parents=True); (r / "boot").mkdir()
+        (d / "target.json").write_text(json.dumps({"schema": 1, "target": "t", "device_type": "x", "settings": ["board"]}, indent=2))
+        if board is not None: (d / "board.env").write_text(board)
+        f = r / "boot/config.txt"
+        if before is not None: f.write_bytes(before.encode())
+        for _ in range(1 if args else 2):
+            p = subprocess.run([*SHELL, str(APPLY), *args], env={**os.environ, "IVX_TARGET_ROOT": t}, capture_output=True, text=True)
+            has = f.read_bytes().decode() if f.exists() else None
+            ok = p.returncode == rc and has == after and [x.name for x in (r / "boot").iterdir()] == ([] if after is None else ["config.txt"])
+            wrong += not ok
+        print("PASS" if ok else "WRONG", what, "" if ok else (p.returncode, has, p.stderr))
+
+firmware("the headphone socket is set, one line", ON, PI, MENDED)
+firmware("it is set already: the same file", ON, MENDED, MENDED)
+firmware("a comment between the two lines", ON, MENDED.replace("dtoverlay=\n", "dtoverlay=\n# x\n"), MENDED.replace("dtoverlay=\n", "dtoverlay=\n# x\n"))
+firmware("lines of the other kind of end stay as they are", ON, PI.replace("\n", "\r\n"), PI.replace("\n", "\r\n").replace("dtparam=audio", "dtoverlay=\ndtparam=audio"))
+firmware("--check says no and changes nothing", ON, PI, PI, args=["--check"], rc=1)
+firmware("--check is content", ON, MENDED, MENDED, args=["--check"])
+firmware("no line for the sound: a no, not touched", ON, "max_framebuffers=2\n", "max_framebuffers=2\n", rc=1)
+firmware("two lines for the sound: a no, not touched", ON, PI + "dtparam=audio=on\n", PI + "dtparam=audio=on\n", rc=1)
+firmware("no firmware's file: a no, and none is made", ON, None, None, rc=1)
+firmware("the board's file is missing: a no, not touched", None, PI, PI, rc=1)
+firmware("the board's file says something else: a no, not touched", ON + "kernel=x\n", PI, PI, rc=1)
+firmware("the board's file brings the firmware's own words: a no, not touched", "dtoverlay=x\n", PI, PI, rc=1)
 case("a setting of a later form: a no", ["zone", "radio"], "Asia/Tokyo\n", rc=1, after="Asia/Tokyo")
 case("a manifest that is none: a no", manifest="{}", rc=1)
 case("--check changes nothing", ["zone"], "Asia/Tokyo\n", args=["--check"], rc=1, after="UTC", marked=False)
