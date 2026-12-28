@@ -1,6 +1,8 @@
+#!/usr/bin/env python3
 """Nina's two programs in the supervisor's tree meet at the same addresses: what her view asks for, her core opens."""
 import json
 import pathlib
+import unittest
 
 TREE = pathlib.Path(__file__).parents[1] / "recipes-nina/nina-car-core/files/nina.json"
 
@@ -16,16 +18,20 @@ def opened(core, option):
     return cmd[cmd.index(option) + 1]
 
 
-def test_the_view_asks_where_the_core_answers():
-    # Without -pages her view never told the System UI day or night, and nothing said so (28 December 2026).
-    p = programs()
-    env = p["nina_view"]["env"]
-    assert env["NINA_PAGES"] == opened(p["nina_core"], "-pages")
-    assert env["NINA_GRPC"] == opened(p["nina_core"], "-grpc")
+class Addresses(unittest.TestCase):
+    def test_the_view_asks_where_the_core_answers(self):
+        # Without -pages her view never told the System UI day or night, and nothing said so (28 December 2026).
+        p = programs()
+        env = p["nina_view"]["env"]
+        assert env["NINA_PAGES"] == opened(p["nina_core"], "-pages")
+        assert env["NINA_GRPC"] == opened(p["nina_core"], "-grpc")
+
+    def test_the_view_may_open_them(self):
+        # The view runs as a user of its own: the pages' socket is given to her group.
+        p = programs()
+        assert p["nina_view"]["user"] != p["nina_core"]["user"]
+        assert opened(p["nina_core"], "-pages-group") == "nina"
 
 
-def test_the_view_may_open_them():
-    # The view runs as a user of its own: the pages' socket is given to her group.
-    p = programs()
-    assert p["nina_view"]["user"] != p["nina_core"]["user"]
-    assert opened(p["nina_core"], "-pages-group") == "nina"
+if __name__ == "__main__":
+    unittest.main()
