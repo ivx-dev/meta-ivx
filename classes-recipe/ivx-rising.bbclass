@@ -5,7 +5,7 @@
 def ivx_rising(pkgv, count):
     """the version pkgv with the number of commits where BitBake has none; as it was when it names no commit"""
     import re
-    return re.sub(r"\+git(AUTOINC|0)?(?=\+[0-9a-f])", "+git%d" % count, pkgv, count=1)
+    return re.sub(r"\+git(AUTOINC|0|@PRSERV_PV_AUTOINC@)?(?=\+[0-9a-f])", "+git%d" % count, pkgv, count=1)
 
 def ivx_commits(d):
     """how many commits lead to those that the recipe is built from, all its git sources together"""
@@ -25,6 +25,8 @@ def ivx_commits(d):
 
 python populate_packages:prepend () {
     was = d.getVar("PKGV")
-    if ivx_rising(was, 1) != was:
-        d.setVar("PKGV", ivx_rising(was, ivx_commits(d)))
+    now = ivx_rising(was, ivx_commits(d)) if "+git" in was else was
+    if "+git" in was and now == was:
+        bb.fatal("ivx-rising: no place for the number of commits in the version %s" % was)
+    d.setVar("PKGV", now)
 }

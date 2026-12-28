@@ -27,7 +27,7 @@ def own(inside):  # ivx-hmi's Plugin.cpp from 2026-12-28: the list in a function
 
 class Rising(unittest.TestCase):
     def test_the_count_comes_where_bitbake_has_none(self):
-        for was in ("0.1+gitAUTOINC+934229ac8d", "0.1+git0+934229ac8d", "0.1+git+934229ac8d"):
+        for was in ("0.1+gitAUTOINC+934229ac8d", "0.1+git0+934229ac8d", "0.1+git+934229ac8d", "0.1+git@PRSERV_PV_AUTOINC@+934229ac8d"):      # the last: as package.bbclass has it by then
             self.assertEqual(rising(was, 412), "0.1+git412+934229ac8d")
         self.assertEqual(rising("0.2+git0+b44c78f358_d7752cde0d", 7), "0.2+git7+b44c78f358_d7752cde0d")
 
