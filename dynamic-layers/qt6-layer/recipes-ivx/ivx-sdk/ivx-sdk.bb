@@ -1,0 +1,46 @@
+SUMMARY = "The SDK that a plugin of IVX is compiled with, for one kind of board"
+DESCRIPTION = "The image's own compiler, C library and Qt, and what a plugin may link: by a list, and nothing else. The image's SDK \
+(-c populate_sdk) has the whole image in it, with programs that are not everybody's: that one is given to nobody, this one is public."
+LICENSE = "MIT"
+LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384361b4de20420"
+
+inherit populate_sdk populate_sdk_qt6_base
+
+# The headers and the static libraries are named one by one below; `dev-pkgs` brings what those ask for in their turn.
+SDKIMAGE_FEATURES = "dev-pkgs"
+
+TOOLCHAIN_HOST_TASK += "nativesdk-packagegroup-qt6-toolchain-host-essentials nativesdk-qtshadertools-tools \
+    nativesdk-cmake nativesdk-ninja nativesdk-pkgconf \
+    nativesdk-protobuf-compiler nativesdk-grpc-compiler nativesdk-nanopb-generator nativesdk-capnproto \
+    nativesdk-artheia"
+
+# A view: Qt. A process: Theia's node, nanopb, what it speaks with (gRPC, curl, sd-bus), and what the plugins that there are link besides.
+TOOLCHAIN_TARGET_TASK += "qtbase-dev qtdeclarative-dev qtsvg-dev qtshadertools-dev maplibre-native-qt-dev \
+    theia-node-dev theia-node-staticdev nanopb-dev \
+    grpc-dev protobuf-dev abseil-cpp-dev c-ares-dev re2-dev openssl-dev curl-dev zlib-dev \
+    nlohmann-json-dev sqlite3-dev expat-dev boost-dev systemd-dev \
+    pipewire-dev gstreamer1.0-dev gstreamer1.0-plugins-base-dev \
+    capnproto-dev capnproto-staticdev libusb1-dev ell-dev"
+
+# It is for everybody: no program of IVX, of Nina or of a plugin, no service of Theia's, and no private key. Only then is it packed.
+SDK_POSTPROCESS_COMMAND:prepend = "ivx_sdk_is_public "
+python ivx_sdk_is_public() {
+    import re
+    with open(d.getVar("SDK_TARGET_MANIFEST")) as f:
+        names = {line.split()[0] for line in f if line.strip()}
+    ours = sorted(n for n in names if re.match(r"(ivx|nina|agl-ivi)-|theia-(?!node)|kuksa|mender", n))
+    if ours or "theia-node-staticdev" not in names:
+        bb.fatal("the SDK is for everybody, and has %s; or it has not Theia's node" % (", ".join(ours) or "nothing of ours"))
+    key = re.compile(rb"-----BEGIN ([A-Z]+ )?PRIVATE KEY-----\s+(Proc-Type[^\n]*\n|DEK-Info[^\n]*\n|\s)*[A-Za-z0-9+/=]{40}")
+    found = []
+    top = d.getVar("SDK_OUTPUT")
+    for folder, _, files in os.walk(top):
+        for name in files:
+            path = os.path.join(folder, name)
+            if os.path.isfile(path) and not os.path.islink(path):
+                with open(path, "rb") as f:
+                    if key.search(f.read()):
+                        found.append(os.path.relpath(path, top))
+    if found:
+        bb.fatal("the SDK is for everybody, and has private keys: %s" % ", ".join(sorted(found)))
+}
