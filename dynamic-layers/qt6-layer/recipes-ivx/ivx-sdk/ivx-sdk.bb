@@ -10,12 +10,12 @@ inherit populate_sdk populate_sdk_qt6_base
 SDKIMAGE_FEATURES = "dev-pkgs"
 
 # The whole list of tools for the computer that compiles: not OE's usual group, which has an emulator and with it a desktop's libraries.
-# mender-artifact packs a plugin's release.
+# rpmbuild and mender-artifact pack a plugin's release.
 TOOLCHAIN_HOST_TASK = "packagegroup-cross-canadian-${MACHINE} nativesdk-sdk-provides-dummy \
     nativesdk-packagegroup-qt6-toolchain-host-essentials nativesdk-qtshadertools-tools \
     nativesdk-cmake nativesdk-ninja nativesdk-pkgconf \
     nativesdk-protobuf-compiler nativesdk-grpc-compiler nativesdk-nanopb-generator nativesdk-capnproto-compiler \
-    nativesdk-artheia nativesdk-mender-artifact"
+    nativesdk-artheia nativesdk-rpm-build nativesdk-mender-artifact"
 TOOLCHAIN_HOST_TASK:remove = "nativesdk-flutter-sdk"
 
 # A view: Qt. A process: Theia's node, nanopb, what it speaks with (gRPC, curl, sd-bus), and what the plugins that there are link besides.
