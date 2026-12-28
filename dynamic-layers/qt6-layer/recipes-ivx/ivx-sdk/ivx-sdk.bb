@@ -28,14 +28,18 @@ TOOLCHAIN_TARGET_TASK += "qtbase-dev qtdeclarative-dev qtsvg-dev qtshadertools-d
 
 # It is for everybody: no program of IVX, of Nina or of a plugin, no service of Theia's, and no private key. Only then is it packed.
 SDK_POSTPROCESS_COMMAND:prepend = "ivx_sdk_is_public "
+IVX_SDK_GNUTLS_SELFTEST = "1f1697b4674564f3155dad538ed8953e 5312a2f60e0a7bd51e53920c2fa7c536 55a3bee03ffcc22dfee3d214141da4b9 97b491c6ad5898dfd7d06a956e96996c \
+    b12cbee11f4b5b52f94d4ec79965d659 d5a0fb070c33f5a1e029f6d81cf27e5a e86341c0d8acb34ee69465c4a821f422 e96c1d9173c16cd3778a15250ff39ff0"
 python ivx_sdk_is_public() {
-    import re
+    import hashlib, re
     with open(d.getVar("SDK_TARGET_MANIFEST")) as f:
         names = {line.split()[0] for line in f if line.strip()}
     ours = sorted(n for n in names if re.match(r"(ivx|nina|agl-ivi)-|theia-(?!node)|kuksa|mender", n))
     if ours or "theia-node-staticdev" not in names:
         bb.fatal("the SDK is for everybody, and has %s; or it has not Theia's node" % (", ".join(ours) or "nothing of ours"))
-    key = re.compile(rb"-----BEGIN ([A-Z]+ )?PRIVATE KEY-----\s+(Proc-Type[^\n]*\n|DEK-Info[^\n]*\n|\s)*[A-Za-z0-9+/=]{40}")
+    key = re.compile(rb"-----BEGIN ([A-Z]+ )?PRIVATE KEY-----\s+(Proc-Type[^\n]*\n|DEK-Info[^\n]*\n|\s)*[A-Za-z0-9+/=]{40}[^-]*")
+    # GnuTLS tests itself with keys that are printed in its source (lib/crypto-selftests-pk.c): just those, in its library alone.
+    known = set(d.getVar("IVX_SDK_GNUTLS_SELFTEST").split())
     found = []
     top = d.getVar("SDK_OUTPUT")
     for folder, _, files in os.walk(top):
@@ -43,8 +47,9 @@ python ivx_sdk_is_public() {
             path = os.path.join(folder, name)
             if os.path.isfile(path) and not os.path.islink(path):
                 with open(path, "rb") as f:
-                    if key.search(f.read()):
-                        found.append(os.path.relpath(path, top))
+                    keys = {hashlib.sha256(b"".join(m.group().split())).hexdigest()[:32] for m in key.finditer(f.read())}
+                if keys - (known if name.startswith("libgnutls.so.") else set()):
+                    found.append(os.path.relpath(path, top))
     if found:
         bb.fatal("the SDK is for everybody, and has private keys: %s" % ", ".join(sorted(found)))
 }
