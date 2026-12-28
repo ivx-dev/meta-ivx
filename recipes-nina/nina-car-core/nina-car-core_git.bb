@@ -22,6 +22,8 @@ SRC_URI = "git://github.com/ivx-dev/nina-car.git;protocol=https;branch=main;dest
            file://nina.json file://nina.conf file://nina.yaml"
 SRCREV = "${NINA_CAR}"
 PV = "0.1+git"
+# r1: her view is a child of her group (PLT-SUP step 2).
+PR = "r1"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
@@ -62,12 +64,15 @@ PACKAGES =+ "nina-car-try"
 FILES:nina-car-try = "${bindir}/nina-car-try"
 RDEPENDS:nina-car-try = "${PN}"
 
+# nina.view: her view alone, a user of its own in her group, for her panel's socket and the System UI's for her.
 USERADD_PACKAGES = "${PN}"
-USERADD_PARAM:${PN} = "--system --home-dir ${localstatedir}/lib/nina --no-create-home --shell ${base_sbindir}/nologin --user-group nina"
+USERADD_PARAM:${PN} = "--system --home-dir ${localstatedir}/lib/nina --no-create-home --shell ${base_sbindir}/nologin --user-group nina; \
+                       --system --home-dir /nonexistent --no-create-home --shell ${base_sbindir}/nologin --user-group --groups nina nina.view"
 # The applications' PipeWire socket is that group's.
 GROUPADD_PARAM:${PN} = "--system pipewire"
 GROUPMEMS_PARAM:${PN} = "--group pipewire --add nina"
 FILES:${PN} += "${nonarch_libdir}/theia/tree.d/nina.json ${nonarch_libdir}/tmpfiles.d/nina.conf"
-RDEPENDS:${PN} = "nina-car-rules nina-wake ca-certificates pipewire pipewire-tools"
+# nina.json starts her view too, which is that package's.
+RDEPENDS:${PN} = "ivx-nina-view nina-car-rules nina-wake ca-certificates pipewire pipewire-tools"
 RRECOMMENDS:${PN} += "nina-wake-models"
 RPROVIDES:${PN} += "ivx-nina-base (= ${NINA_CAR})"

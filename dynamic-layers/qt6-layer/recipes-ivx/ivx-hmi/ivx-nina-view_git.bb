@@ -1,6 +1,6 @@
 SUMMARY = "Nina's view in the car"
-DESCRIPTION = "ivx-hmi's nina-qt: her face and her conversation in a window of her own, which the IVX System UI starts and \
-places (contract ivx.persona/1). It talks to her core on the core's Unix socket."
+DESCRIPTION = "ivx-hmi's nina-qt: her face and her conversation in a window of her own, which Theia's supervisor starts \
+in her group and the IVX System UI places (contract ivx.persona/1). It talks to her core on the core's Unix socket."
 require ivx-hmi-source.inc
 
 SRC_URI += "file://10-nina.conf"
@@ -11,7 +11,8 @@ OECMAKE_SOURCEPATH = "${S}/nina-qt/qt"
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools qtshadertools-native \
            qtsvg qtgrpc qtgrpc-native protobuf-native"
 EXTRA_OECMAKE += "-DNINA_QT_CAR=ON -DBUILD_TESTING=OFF -DNINA_QML_DIR=${QT6_INSTALL_QMLDIR} \
-                  -DNINA_IVX_GRPC=unix:/run/nina/core.sock"
+                  -DNINA_IVX_GRPC=unix:/run/nina/core.sock \
+                  -DNINA_IVX_ATTACH=/run/ivx-ui/persona.sock"
 
 # Two paths of the build are compiled in as a developer's defaults: the installed place instead.
 do_configure:prepend() {
@@ -25,7 +26,7 @@ do_configure:append() {
 }
 
 do_install:append() {
-    # The System UI starts her, and may open her core's socket: only where she is installed.
+    # The System UI waits for her view and places it: only where she is installed.
     install -D -m 0644 ${UNPACKDIR}/10-nina.conf ${D}${systemd_system_unitdir}/ivx-system-ui.service.d/10-nina.conf
 }
 

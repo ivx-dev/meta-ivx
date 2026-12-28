@@ -33,6 +33,24 @@
       "env_files": [
         "-/etc/ivx/target.d/nina.env"
       ]
+    },
+    {
+      "name": "nina_view",
+      "type": "worker",
+      "restart": "permanent",
+      "shutdown": 2000,
+      "user": "nina.view",
+      "core": false,
+      "start_cmd": ["/usr/bin/nina-car", "--ivx-attach", "/run/ivx-ui/persona.sock"],
+      "env": {
+        "NINA_GRPC": "unix:/run/nina/core.sock",
+        "NINA_PAGES": "unix:/run/nina/pages.sock",
+        "WAYLAND_DISPLAY": "/run/wayland-0",
+        "XDG_RUNTIME_DIR": "/run/nina-view",
+        "QT_QPA_PLATFORM": "wayland",
+        "QT_WAYLAND_DISABLE_WINDOWDECORATION": "1",
+        "LANG": "C.utf8"
+      }
     }
   ]
 }
