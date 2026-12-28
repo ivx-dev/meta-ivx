@@ -19,6 +19,15 @@ DEPENDS = "nanopb-runtime nanopb-generator-native protobuf-native"
 OECMAKE_SOURCEPATH = "${UNPACKDIR}"
 EXTRA_OECMAKE = "-DTHEIA=${S}"
 
+# The id of the runtime's headers, as this compiler's nanopb makes them (Theia's own golden is of its Bazel build, another number). A program
+# refuses a view built with another one: when it moves, every plugin that is installed or released is refused by the next System UI, so it
+# moves only on purpose, with every plugin built and released anew before that System UI goes to a car.
+THEIA_HEADERS_ID = "42ef2c9cfac9c13d"
+do_compile:append() {
+    id=$(sed -n 's/^#define THEIA_RUNTIME_HEADERS_ID "\(.*\)"$/\1/p' ${B}/theia_runtime_headers_id.hh)
+    [ "$id" = "${THEIA_HEADERS_ID}" ] || bbfatal "the runtime's headers have the id '$id', not ${THEIA_HEADERS_ID}: with it the System UI refuses every plugin view built before. If that is meant, change THEIA_HEADERS_ID and release every plugin first."
+}
+
 # Static only.
 ALLOW_EMPTY:${PN} = "1"
 # Theia's Go module, as it stands in the same tree, for a Go program that is a node (nina-car-core).

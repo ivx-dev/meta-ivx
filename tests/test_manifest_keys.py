@@ -12,6 +12,9 @@ exec(re.search(r"^def ivx_plugin_keys.*?(?=^\S)", CLASS.read_text(), re.M | re.S
 asks = scope["ivx_plugin_keys"]
 exec(re.search(r"^def ivx_plugin_version.*?(?=^\S)", CLASS.read_text(), re.M | re.S)[0], scope)
 version = scope["ivx_plugin_version"]
+RISING = CLASS.with_name("ivx-rising.bbclass")
+exec(re.search(r"^def ivx_rising.*?(?=^\S)", RISING.read_text(), re.M | re.S)[0], scope)
+rising = scope["ivx_rising"]
 
 
 def reader(inside):
@@ -20,6 +23,20 @@ def reader(inside):
 
 def own(inside):  # ivx-hmi's Plugin.cpp from 2026-12-28: the list in a function of its own, which the store reads too
     return 'QStringList systemKeys() { return {%s}; }\n const auto system = object(root["system"], "system", systemKeys());\n' % inside
+
+
+class Rising(unittest.TestCase):
+    def test_the_count_comes_where_bitbake_has_none(self):
+        for was in ("0.1+gitAUTOINC+934229ac8d", "0.1+git0+934229ac8d", "0.1+git+934229ac8d"):
+            self.assertEqual(rising(was, 412), "0.1+git412+934229ac8d")
+        self.assertEqual(rising("0.2+git0+b44c78f358_d7752cde0d", 7), "0.2+git7+b44c78f358_d7752cde0d")
+
+    def test_what_names_no_commit_or_has_a_count_stays(self):
+        for was in ("6.12.0", "0.1+git", "0.1+git412+934229ac8d", "0.3.1"):
+            self.assertEqual(rising(was, 9), was)
+
+    def test_a_plugins_release_still_names_its_commits(self):
+        self.assertEqual(version("version: 0.3.1\n", rising("0.1+git0+934229ac8d", 412), "r6.0"), ("0.3.1", "r6.0.g934229ac8d"))
 
 
 class Keys(unittest.TestCase):

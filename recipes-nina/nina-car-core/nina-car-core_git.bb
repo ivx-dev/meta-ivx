@@ -28,7 +28,7 @@ require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
 
-inherit go-mod go-mod-update-modules pkgconfig useradd
+inherit go-mod go-mod-update-modules pkgconfig useradd ivx-rising
 
 # "1": a file for each program's log (meta-ivx-emu, theia-rig).
 IVX_LOG_FILES ??= ""

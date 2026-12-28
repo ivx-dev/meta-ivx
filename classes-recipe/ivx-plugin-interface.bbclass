@@ -5,6 +5,7 @@
 # The file is there only after the fetch, and BitBake orders the build before it: so the recipe says the bare name, and the number takes its
 # place when the packages are made.
 IVX_INTERFACE_FILE ?= "${UNPACKDIR}/hmi/plugins/INTERFACE"
+inherit ivx-rising
 
 # The keys of a plugin's plugin.yaml that came after the interface had its number: IVI Core refuses a manifest with a key it does not know,
 # and the number does not say which it knows. So the System UI provides `ivx-plugin-key(KEY)` for each, read from IVI Core's own list of the

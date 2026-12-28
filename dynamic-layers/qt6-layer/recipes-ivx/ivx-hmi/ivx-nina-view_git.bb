@@ -5,11 +5,12 @@ require ivx-hmi-source.inc
 
 SRC_URI += "file://10-nina.conf"
 
-inherit qt6-cmake
+inherit qt6-cmake ivx-rising
 
 OECMAKE_SOURCEPATH = "${S}/nina-qt/qt"
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools qtshadertools-native \
-           qtsvg qtgrpc qtgrpc-native protobuf-native"
+           qtsvg qtgrpc qtgrpc-native protobuf-native \
+           theia-node artheia-native nanopb-generator-native nanopb-runtime"
 EXTRA_OECMAKE += "-DNINA_QT_CAR=ON -DBUILD_TESTING=OFF -DNINA_QML_DIR=${QT6_INSTALL_QMLDIR} \
                   -DNINA_IVX_GRPC=unix:/run/nina/core.sock \
                   -DNINA_IVX_ATTACH=/run/ivx-ui/persona.sock"
@@ -23,6 +24,8 @@ do_configure:prepend() {
 do_configure:append() {
     # Built without it she shows only a faked panel.
     grep -q '^Qt6Grpc_DIR:PATH=/' ${B}/CMakeCache.txt || bbfatal "QtGrpc was not found: her view would not reach her core"
+    # And without Theia's runtime her log goes nowhere that anybody reads, and nothing says so.
+    grep -q '^TheiaNode_DIR:PATH=/' ${B}/CMakeCache.txt || bbfatal "TheiaNode was not found: her view would not log through Theia's logger"
 }
 
 do_install:append() {

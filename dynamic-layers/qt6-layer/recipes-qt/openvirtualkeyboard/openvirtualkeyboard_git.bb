@@ -8,7 +8,7 @@ SRC_URI = "git://github.com/ivx-dev/OpenVirtualKeyboard.git;protocol=https;branc
 SRCREV = "f362012c31420f8c7991f803a16cc2ca7d95770b"
 PV = "0.1+git"
 
-inherit qt6-cmake
+inherit qt6-cmake ivx-rising
 
 DEPENDS = "qtbase qtdeclarative qtdeclarative-native"
 
