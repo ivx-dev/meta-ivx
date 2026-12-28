@@ -8,6 +8,8 @@ CLASS = pathlib.Path(__file__).resolve().parent.parent / "classes-recipe/ivx-plu
 scope = {}
 exec(re.search(r"^def ivx_manifest_keys.*?(?=^\S)", CLASS.read_text(), re.M | re.S)[0], scope)
 keys = scope["ivx_manifest_keys"]
+exec(re.search(r"^def ivx_plugin_keys.*?(?=^\S)", CLASS.read_text(), re.M | re.S)[0], scope)
+asks = scope["ivx_plugin_keys"]
 
 
 def reader(inside):
@@ -34,6 +36,22 @@ class Keys(unittest.TestCase):
         good = reader('"services", "folders", "memory_mb"')
         for text in ("", good + good, reader("SystemKeys"), reader('"services", "folders"'), reader('"services", "folders", "memory_mb", Extra'), reader("")):
             self.assertIsNone(keys(text), text)
+
+
+class Plugin(unittest.TestCase):
+    def test_a_plugin_without_the_section_asks_for_nothing(self):
+        self.assertEqual(asks("name: a\nview:\n  system: x\n"), [])
+
+    def test_what_is_younger_is_asked_for_and_the_oldest_three_are_not(self):
+        self.assertEqual(asks("name: a\n# system:\nsystem:\n  # why\n  folders: [state]   # x\n\n  units:\n    a.service:\n      address_families: [bluetooth]\n  memory_mb: 5\nview:\n  title: A\n"), ["system.units"])
+        self.assertEqual(asks("system:   # x\n  address_families: [netlink]\n  services:\n    - {name: x}\n"), ["system.address_families"])
+
+    def test_a_key_nobody_knows_is_asked_for_too(self):
+        self.assertEqual(asks("system:\n  later: 1\n"), ["system.later"])     # and no car gives it
+
+    def test_another_way_to_write_it_is_no_empty_one(self):
+        for text in ("system: {address_families: [netlink]}\n", '"system":\n  units: 1\n', "system:\n  \"units\": 1\n", "system:\n  - units\n", "system:\n    units: 1\n  folders: 1\n"):
+            self.assertIsNone(asks(text), text)
 
 
 if __name__ == "__main__":

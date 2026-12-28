@@ -24,8 +24,32 @@ def ivx_manifest_keys(text):
     first = {"services", "folders", "memory_mb"}
     return sorted("system." + key for key in set(keys) - first) if first <= set(keys) else None
 
+def ivx_plugin_keys(text):
+    """the same for a plugin: the keys under `system` in its plugin.yaml, without the oldest three; None when that section is not
+    written as every plugin's is, a key to a line. (No YAML reader here: a building machine need not have one.)"""
+    import re
+    keys, inside = [], False
+    for line in text.splitlines():
+        if re.match(r"\s*(#|$)", line):
+            continue
+        if not line[0].isspace():
+            inside = re.match(r"[\"']?system\b", line) is not None
+            if inside and not re.fullmatch(r"system:\s*(#.*)?", line):
+                return None
+        elif inside:
+            depth = len(line) - len(line.lstrip(" "))
+            first = depth if not keys else first
+            if depth > first:
+                continue
+            key = re.match(r" +([a-z][a-z0-9_]*):(\s|$)", line)
+            if depth < first or not key:
+                return None
+            keys.append(key[1])
+    return sorted("system." + key for key in set(keys) - {"services", "folders", "memory_mb"})
+
 python populate_packages:prepend () {
     import re
+    import glob, os
 
     file = d.getVar("IVX_INTERFACE_FILE")
     try:
@@ -41,6 +65,17 @@ python populate_packages:prepend () {
             if "ivx-plugin-interface" in said:
                 said["ivx-plugin-interface"] = ["= " + number]
                 d.setVar("%s:%s" % (kind, package), bb.utils.join_deps(said, commasep=False))
+    # What each plugin's manifest uses, its package asks for.
+    for manifest in glob.glob(d.expand("${D}${datadir}/ivx/plugins/*/plugin.yaml")):
+        package = "ivx-plugin-" + os.path.basename(os.path.dirname(manifest))
+        with open(manifest) as f:
+            keys = ivx_plugin_keys(f.read())
+        if keys is None:
+            bb.fatal("%s: its section `system` can not be read, a key to a line, so what it asks of a car can not be said" % manifest)
+        if keys and package not in d.getVar("PACKAGES").split():
+            bb.fatal("%s asks for %s, and there is no package %s that could say it" % (manifest, " ".join(keys), package))
+        for key in keys:
+            d.appendVar("RDEPENDS:" + package, " ivx-plugin-key(%s)" % key)
     if "ivx-system-ui" in d.getVar("PACKAGES").split():
         reader = d.getVar("IVX_MANIFEST_READER")
         try:
