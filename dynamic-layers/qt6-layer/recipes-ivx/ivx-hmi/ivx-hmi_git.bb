@@ -143,7 +143,7 @@ INSANE_SKIP:ivx-plugin-google += "libdir"
 # Its units are a package beside it: the marketplace updates the plugin alone, and a package from there brings no unit. Only a bundle has this one.
 SUMMARY:ivx-google-system = "What starts the Google plugin, and gives it the sign-in"
 FILES:ivx-google-system = "${@bb.utils.contains('PACKAGECONFIG', 'google', '${systemd_system_unitdir}/ivx-google.service \
-                          ${systemd_system_unitdir}/ivx-google.path ${systemd_system_unitdir}/ivx-google-again@.service', '', d)}"
+                          ${systemd_system_unitdir}/ivx-google.path ${systemd_system_unitdir}/ivx-google-again@.service ${systemd_system_unitdir}/ivx-google.service.d', '', d)}"
 SYSTEMD_PACKAGES += "${@bb.utils.contains('PACKAGECONFIG', 'google', 'ivx-google-system', '', d)}"
 SYSTEMD_SERVICE:ivx-google-system = "${@bb.utils.contains('PACKAGECONFIG', 'google', 'ivx-google.service ivx-google.path', '', d)}"
 INSANE_SKIP:${PN}-dbg += "libdir"
