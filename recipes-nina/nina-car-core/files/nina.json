@@ -23,6 +23,8 @@
         "-plugins", "/usr/share/ivx/plugins",
         "-audio-port", "/run/ivx/audio.sock",
         "-panel-group",
+        "-pages", "unix:/run/nina/pages.sock",
+        "-pages-group", "nina",
         "$NINA_MIC_ARGS"
       ],
       "env": {

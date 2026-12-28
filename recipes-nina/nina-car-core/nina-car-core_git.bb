@@ -22,8 +22,8 @@ SRC_URI = "git://github.com/ivx-dev/nina-car.git;protocol=https;branch=main;dest
            file://nina.json file://nina.conf file://nina.yaml"
 SRCREV = "${NINA_CAR}"
 PV = "0.1+git"
-# r1: her view is a child of her group (PLT-SUP step 2).
-PR = "r1"
+# r1: her view is a child of her group (PLT-SUP step 2). r2: her port for the view's pages is open (day and night).
+PR = "r2"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
