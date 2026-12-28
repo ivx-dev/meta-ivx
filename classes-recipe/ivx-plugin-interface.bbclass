@@ -15,7 +15,9 @@ IVX_MANIFEST_READER ?= "${S}/ivi-core/Plugin.cpp"
 def ivx_manifest_keys(text):
     """the keys under `system` in IVI Core's reader, without the oldest three; None when its list is not found, or is not one"""
     import re
-    lists = re.findall(r'object\(\s*root\["system"\]\s*,\s*"system"\s*,\s*\{([^{}]*)\}\s*\)', text)
+    # IVI Core's systemKeys() (ivx-hmi 2026-12-28 and later), or the list where the reader takes the section (before)
+    lists = re.findall(r'QStringList\s+systemKeys\(\)\s*\{\s*return\s*\{([^{}]*)\}\s*;\s*\}', text) + \
+        re.findall(r'object\(\s*root\["system"\]\s*,\s*"system"\s*,\s*\{([^{}]*)\}\s*\)', text)
     if len(lists) != 1 or not re.fullmatch(r'\s*"[a-z][a-z0-9_]*"(\s*,\s*"[a-z][a-z0-9_]*")*\s*', lists[0]):
         return None
     keys = re.findall(r'"([a-z0-9_]+)"', lists[0])
