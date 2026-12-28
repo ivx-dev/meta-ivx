@@ -47,6 +47,16 @@ def ivx_plugin_keys(text):
             keys.append(key[1])
     return sorted("system." + key for key in set(keys) - {"services", "folders", "memory_mb"})
 
+def ivx_plugin_version(text, pkgv, pkgr):
+    """a plugin's package has the version of its plugin.yaml, and the commits it was built from in its release: (version, release).
+    With a commit in the version rpm orders two builds by their hashes, and an update can be the older one. None: no such version."""
+    import re
+    said = re.findall(r"^version:\s*([\"']?)([0-9]+\.[0-9]+\.[0-9]+)\1\s*(?:#.*)?$", text, re.M)
+    if len(said) != 1:
+        return None
+    commits = re.search(r"\+git[^+]*\+([0-9a-f_]+)$", pkgv)
+    return said[0][1], pkgr + (".g" + commits[1] if commits else "")
+
 python populate_packages:prepend () {
     import re
     import glob, os
@@ -67,13 +77,20 @@ python populate_packages:prepend () {
                 d.setVar("%s:%s" % (kind, package), bb.utils.join_deps(said, commasep=False))
     # What each plugin's manifest uses, its package asks for.
     for manifest in glob.glob(d.expand("${D}${datadir}/ivx/plugins/*/plugin.yaml")):
-        package = "ivx-plugin-" + os.path.basename(os.path.dirname(manifest))
+        package = "ivx-plugin-" + os.path.basename(os.path.dirname(manifest)).replace("_", "-")
         with open(manifest) as f:
-            keys = ivx_plugin_keys(f.read())
+            text = f.read()
+        if package not in d.getVar("PACKAGES").split():
+            bb.fatal("%s has no package %s, which would say its version and what it asks of a car" % (manifest, package))
+        its = ivx_plugin_version(text, d.getVar("PKGV"), d.getVar("PKGR"))
+        if its is None:
+            bb.fatal("%s: it needs one line `version: N.N.N`, which is its package's version too" % manifest)
+        only = "" if package == d.getVar("PN") else ":" + package     # a recipe's own package: its -dev and -dbg go with it
+        d.setVar("PKGV" + only, its[0])
+        d.setVar("PKGR" + only, its[1])
+        keys = ivx_plugin_keys(text)
         if keys is None:
             bb.fatal("%s: its section `system` can not be read, a key to a line, so what it asks of a car can not be said" % manifest)
-        if keys and package not in d.getVar("PACKAGES").split():
-            bb.fatal("%s asks for %s, and there is no package %s that could say it" % (manifest, " ".join(keys), package))
         for key in keys:
             d.appendVar("RDEPENDS:" + package, " ivx-plugin-key(%s)" % key)
     if "ivx-system-ui" in d.getVar("PACKAGES").split():

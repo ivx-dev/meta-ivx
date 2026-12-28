@@ -10,6 +10,8 @@ exec(re.search(r"^def ivx_manifest_keys.*?(?=^\S)", CLASS.read_text(), re.M | re
 keys = scope["ivx_manifest_keys"]
 exec(re.search(r"^def ivx_plugin_keys.*?(?=^\S)", CLASS.read_text(), re.M | re.S)[0], scope)
 asks = scope["ivx_plugin_keys"]
+exec(re.search(r"^def ivx_plugin_version.*?(?=^\S)", CLASS.read_text(), re.M | re.S)[0], scope)
+version = scope["ivx_plugin_version"]
 
 
 def reader(inside):
@@ -52,6 +54,17 @@ class Plugin(unittest.TestCase):
     def test_another_way_to_write_it_is_no_empty_one(self):
         for text in ("system: {address_families: [netlink]}\n", '"system":\n  units: 1\n', "system:\n  \"units\": 1\n", "system:\n  - units\n", "system:\n    units: 1\n  folders: 1\n"):
             self.assertIsNone(asks(text), text)
+
+
+class Version(unittest.TestCase):
+    def test_the_package_has_the_plugins_version_and_the_commits_are_in_the_release(self):
+        self.assertEqual(version("name: a\nversion: 0.2.1\n", "0.1+git0+d43a1e016d", "r5.0"), ("0.2.1", "r5.0.gd43a1e016d"))
+        self.assertEqual(version("version: \"1.0.0\"  # x\n", "0.1+git0+d020e6e75d_502026193f", "r0.0"), ("1.0.0", "r0.0.gd020e6e75d_502026193f"))
+        self.assertEqual(version("version: 1.0.0\n", "3", "r1.0"), ("1.0.0", "r1.0"))
+
+    def test_no_version_or_two_or_another_kind_is_none(self):
+        for text in ("name: a\n", "version: 0.2\n", "version: 1.0.0\nversion: 1.0.1\n", "view:\n  version: 1.0.0\n", "version: 1.0.0-rc1\n"):
+            self.assertIsNone(version(text, "0.1+git0+aa", "r0"), text)
 
 
 if __name__ == "__main__":
