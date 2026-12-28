@@ -10,7 +10,9 @@ MARK=$R/var/lib/ivx/target-zone          # the zone that was set here, and by no
 AUDIO=$R/etc/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf
 AA=$D/android-auto.env                   # read by Android Auto's bridge when it starts; here only looked at
 NINA=$D/nina.env                        # the same, by Nina's core
-BOARD=$D/board.env                      # what the board's firmware is to do at its next start, by name
+# What the board's firmware is to do at its next start, by name. The file has the name of the board it is made for, as target.json says it: aarch64-pi4-IVX.conf
+target=$(tr -d ' \t\r\n' < "$D/target.json" 2>/dev/null | sed -n 's/^{.*"target":"\([A-Za-z0-9_-]*\)".*}$/\1/p')
+BOARD=$D/${target:-none}.conf
 FIRMWARE=$R/boot/config.txt              # a Raspberry Pi's
 say() { echo "ivx-target-apply: $*" >&2; }
 
@@ -67,7 +69,7 @@ for one in $named; do
         if [ -s "$BOARD" ] && ! grep -qvE '^#|^$|^HEADPHONE_SOCKET=on$' "$BOARD"; then
             ! grep -qx 'HEADPHONE_SOCKET=on' "$BOARD" || socket || { say "the headphone socket is not set in the firmware's file"; bad=1; }
         else
-            say "the board's file is not there, or says other things than its headphone socket"; bad=1
+            say "the board's file ${BOARD##*/} is not there, or says other things than its headphone socket"; bad=1
         fi ;;
     *) say "this software knows no setting $one"; bad=1 ;;
     esac

@@ -51,12 +51,12 @@ case("Nina's file says something else: a no", ["nina"], nina="NINA_MIC_ARGS=-aud
 # The board's firmware: its file, before and after. A second run changes nothing (case runs twice).
 PI = "# a Pi's\ndtoverlay=vc4-kms-v3d-pi4,cma-256\ndtparam=audio=on\nmax_framebuffers=2\n"; MENDED = PI.replace("dtparam=audio", "dtoverlay=\ndtparam=audio")
 ON = "# why\nHEADPHONE_SOCKET=on\n"
-def firmware(what, board, before, after, args=(), rc=0):
+def firmware(what, board, before, after, args=(), rc=0, name="aarch64-pi4-IVX.conf"):
     global wrong
     with tempfile.TemporaryDirectory() as t:
         r = pathlib.Path(t); d = r / "etc/ivx/target.d"; d.mkdir(parents=True); (r / "boot").mkdir()
-        (d / "target.json").write_text(json.dumps({"schema": 1, "target": "t", "device_type": "x", "settings": ["board"]}, indent=2))
-        if board is not None: (d / "board.env").write_text(board)
+        (d / "target.json").write_text(json.dumps({"schema": 1, "target": "aarch64-pi4-IVX", "device_type": "x", "settings": ["board"]}, indent=2))
+        if board is not None: (d / name).write_text(board)
         f = r / "boot/config.txt"
         if before is not None: f.write_bytes(before.encode())
         for _ in range(1 if args else 2):
@@ -75,6 +75,7 @@ firmware("--check is content", ON, MENDED, MENDED, args=["--check"])
 firmware("no line for the sound: a no, not touched", ON, "max_framebuffers=2\n", "max_framebuffers=2\n", rc=1)
 firmware("two lines for the sound: a no, not touched", ON, PI + "dtparam=audio=on\n", PI + "dtparam=audio=on\n", rc=1)
 firmware("no firmware's file: a no, and none is made", ON, None, None, rc=1)
+firmware("the file of another board: a no, not touched", ON, PI, PI, rc=1, name="x86-qemu-IVX.conf")
 firmware("the board's file is missing: a no, not touched", None, PI, PI, rc=1)
 firmware("the board's file says something else: a no, not touched", ON + "kernel=x\n", PI, PI, rc=1)
 firmware("the board's file brings the firmware's own words: a no, not touched", "dtoverlay=x\n", PI, PI, rc=1)

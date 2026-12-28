@@ -5,7 +5,9 @@
 inherit allarch
 LICENSE ?= "Apache-2.0"
 LIC_FILES_CHKSUM ?= "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
-IVX_CONFIG_TARGET = "${@d.getVar('BPN').replace('ivx-config-', '', 1)}"
+# The package's name says the processor and the board, ivx-config-aarch64-pi4; so the target is aarch64-pi4-IVX. What holds a car to it is the device type:
+# the installer compares target.json's with the car's own before it lays anything (ivx-update-modules, config_fits).
+IVX_CONFIG_TARGET = "${@d.getVar('BPN').replace('ivx-config-', '', 1)}-IVX"
 IVX_CONFIG_DEVICE ?= ""
 # The building machine's own zone, so that no layer names one; "" leaves the clock to the image.
 IVX_CONFIG_ZONE ?= "${@os.path.realpath('/etc/localtime').partition('/zoneinfo/')[2]}"
@@ -45,7 +47,7 @@ do_install() {
         set="${set:+$set, }\"nina\""
     fi
     if [ -n "${IVX_CONFIG_BOARD}" ]; then
-        install -m 0644 ${UNPACKDIR}/${IVX_CONFIG_BOARD} ${D}${sysconfdir}/ivx/target.d/board.env
+        install -m 0644 ${UNPACKDIR}/${IVX_CONFIG_BOARD} ${D}${sysconfdir}/ivx/target.d/${IVX_CONFIG_TARGET}.conf
         set="${set:+$set, }\"board\""
     fi
     [ -n "$set" ] || bbfatal "it sets nothing"
