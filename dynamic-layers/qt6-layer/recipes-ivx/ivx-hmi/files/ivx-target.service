@@ -2,7 +2,8 @@
 Description=IVX: what is set for this kind of board (ivx-config)
 # The emulator's start sets a zone too, by tmpfiles; the configuration's wins.
 After=systemd-tmpfiles-setup.service local-fs.target
-Before=ivx-audiod.service ivx-system-ui.service
+# connman reads its switches as it starts.
+Before=ivx-audiod.service ivx-system-ui.service connman.service
 
 [Service]
 Type=oneshot

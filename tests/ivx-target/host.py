@@ -79,6 +79,38 @@ firmware("the file of another board: a no, not touched", ON, PI, PI, rc=1, name=
 firmware("the board's file is missing: a no, not touched", None, PI, PI, rc=1)
 firmware("the board's file says something else: a no, not touched", ON + "kernel=x\n", PI, PI, rc=1)
 firmware("the board's file brings the firmware's own words: a no, not touched", "dtoverlay=x\n", PI, PI, rc=1)
+# Bluetooth: connman's file, a stand-in for connman (it runs, or not; it does what it is asked, or not), and who had the last word.
+OFF = "[global]\nOfflineMode=false\n\n[Bluetooth]\nEnable=false\nTethering=false\n\n[WiFi]\nEnable=true\n"; BT = OFF.replace("th]\nEnable=false", "th]\nEnable=true")
+def bluetooth(what, before, after, says, runs=False, obeys=True, marked=False, mark=True, args=(), board="BLUETOOTH=on\n", person=None):
+    global wrong
+    with tempfile.TemporaryDirectory() as t:
+        r = pathlib.Path(t); d = r / "etc/ivx/target.d"; d.mkdir(parents=True); bin = r / "bin"; bin.mkdir()
+        (d / "target.json").write_text(json.dumps({"schema": 1, "target": "aarch64-pi4-IVX", "device_type": "x", "settings": ["board"]})); (d / "aarch64-pi4-IVX.conf").write_text(board)
+        f = r / "var/lib/connman/settings"; m = r / "var/lib/ivx/target-bluetooth"
+        if before is not None: f.parent.mkdir(parents=True); f.write_text(before)
+        if marked: m.parent.mkdir(parents=True); m.write_text("on\n")
+        (bin / "systemctl").write_text(f"#!/bin/sh\nexit {0 if runs else 3}\n"); (bin / "sleep").write_text("#!/bin/sh\n")
+        (bin / "connmanctl").write_text(f"#!/bin/sh\necho \"$*\" >> {r}/asked\n" + (f"sed -i '/Blue/,/^$/s/Enable=false/Enable=true/' {f}\n" if obeys else "exit 1\n"))
+        for x in bin.iterdir(): x.chmod(0o755)
+        for turn in range(1 if args else 2):
+            if turn and person is not None: f.write_text(person)
+            p = subprocess.run([*SHELL, str(APPLY), *args], env={**os.environ, "IVX_TARGET_ROOT": t, "PATH": f"{bin}:{os.environ['PATH']}"}, capture_output=True, text=True)
+        has = f.read_text() if f.exists() else None; asked = (r / "asked").exists()
+        ok = p.returncode == 0 and has == after and says in p.stderr and m.exists() == mark and asked == (runs and before != BT and not marked and not args) and not list(f.parent.glob("*.new"))
+        wrong += not ok
+        print("PASS" if ok else "WRONG", what, "" if ok else (p.returncode, has, p.stderr, m.exists(), asked))
+
+bluetooth("bluetooth: at the start, before connman: its file, nothing else in it changed", OFF, BT, "bluetooth: on")
+bluetooth("bluetooth: the very first start, connman has no file", None, "[Bluetooth]\nEnable=true\n", "bluetooth: on")
+bluetooth("bluetooth: a file without that part", "[WiFi]\nEnable=true\n", "[WiFi]\nEnable=true\n[Bluetooth]\nEnable=true\n", "bluetooth: on")
+bluetooth("bluetooth: while connman runs it is asked", OFF, BT, "bluetooth: on", runs=True)
+bluetooth("bluetooth: a person switched it off: it stays off", OFF, OFF, "off by a person", person=OFF)
+bluetooth("bluetooth: the same while connman runs", OFF, OFF, "off by a person", runs=True, person=OFF)
+bluetooth("bluetooth: no adapter: said, no fault, tried again", OFF, OFF, "not set yet", runs=True, obeys=False, mark=False)
+bluetooth("bluetooth: on already", BT, BT, "bluetooth: on", runs=True)
+bluetooth("bluetooth: --check changes nothing, not set", OFF, OFF, "not set yet", mark=False, args=["--check"])
+bluetooth("bluetooth: --check, off by a person", OFF, OFF, "off by a person", marked=True, args=["--check"])
+bluetooth("bluetooth: no longer asked for: left as it is, the mark goes", BT, BT, "", marked=True, mark=False, board="# nothing\n")
 case("a setting of a later form: a no", ["zone", "radio"], "Asia/Tokyo\n", rc=1, after="Asia/Tokyo")
 case("a manifest that is none: a no", manifest="{}", rc=1)
 case("--check changes nothing", ["zone"], "Asia/Tokyo\n", args=["--check"], rc=1, after="UTC", marked=False)

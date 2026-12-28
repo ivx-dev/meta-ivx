@@ -41,6 +41,34 @@ socket() {
     say "the headphone socket is there from the next start on"
 }
 
+# Bluetooth on, as the board's default and no more: it is said once, and what a person switches afterwards stays (BTMARK: said already). The switch is
+# connman's own. While connman runs it is asked; before it runs, at the car's start, its file is written, which it reads then. A board without an adapter,
+# or a connman that says no, is not a fault of the configuration: it is said, and tried again at the next start.
+CONNMAN=$R/var/lib/connman/settings
+BTMARK=$R/var/lib/ivx/target-bluetooth
+bt_is() { sed -n '/^\[Bluetooth\]/,/^\[/s/^Enable=//p' "$CONNMAN" 2>/dev/null | head -n 1; }
+bluetooth() {
+    if [ -z "$check" ] && [ ! -f "$BTMARK" ] && [ "$(bt_is)" != true ]; then
+        if systemctl is-active --quiet connman.service 2>/dev/null; then
+            connmanctl enable bluetooth >/dev/null 2>&1 || true
+            n=0; until [ "$(bt_is)" = true ] || [ $n -ge 5 ]; do sleep 1; n=$((n + 1)); done
+        else
+            mkdir -p "$(dirname "$CONNMAN")"
+            { [ ! -f "$CONNMAN" ] || cat "$CONNMAN"; } | awk '
+                /^\[/ { if (in_it && !done) { print "Enable=true"; done = 1 } in_it = ($0 == "[Bluetooth]") }
+                in_it && /^Enable=/ { if (!done) print "Enable=true"; done = 1; next }
+                { print }
+                END { if (!done) { if (!in_it) print "[Bluetooth]"; print "Enable=true" } }' > "$CONNMAN.new" &&
+                chmod 0600 "$CONNMAN.new" && mv "$CONNMAN.new" "$CONNMAN" || rm -f "$CONNMAN.new"
+        fi
+    fi
+    if [ "$(bt_is)" = true ]; then
+        say "bluetooth: on"
+        [ -n "$check" ] || [ -f "$BTMARK" ] || { mkdir -p "$(dirname "$BTMARK")" && echo on > "$BTMARK"; }
+    elif [ -f "$BTMARK" ]; then say "bluetooth: off by a person, and it stays so"
+    else say "bluetooth: not set yet, it is tried again at the next start"; fi
+}
+
 check=
 case ${1:-} in --check) check=1 ;; "") ;; *) say "it knows only --check"; exit 2 ;; esac
 bad=0
@@ -66,13 +94,16 @@ for one in $named; do
     nina)
         [ -s "$NINA" ] && ! grep -qvE '^#|^$|^NINA_MIC_ARGS=-audio (respeaker|pipewire)$' "$NINA" || { say "Nina's file is not there, or says other things than her microphone"; bad=1; } ;;
     board)
-        if [ -s "$BOARD" ] && ! grep -qvE '^#|^$|^HEADPHONE_SOCKET=on$' "$BOARD"; then
+        if [ -s "$BOARD" ] && ! grep -qvE '^#|^$|^(HEADPHONE_SOCKET|BLUETOOTH)=on$' "$BOARD"; then
             ! grep -qx 'HEADPHONE_SOCKET=on' "$BOARD" || socket || { say "the headphone socket is not set in the firmware's file"; bad=1; }
+            ! grep -qx 'BLUETOOTH=on' "$BOARD" || bluetooth
         else
-            say "the board's file ${BOARD##*/} is not there, or says other things than its headphone socket"; bad=1
+            say "the board's file ${BOARD##*/} is not there, or says other things than its two"; bad=1
         fi ;;
     *) say "this software knows no setting $one"; bad=1 ;;
     esac
 done
 if ! echo "$named" | grep -q -x zone && [ -f "$MARK" ] && [ -z "$check" ]; then clock UTC && rm "$MARK"; fi
+# No longer asked for: the next time it is asked for it is said anew.
+[ -n "$check" ] || grep -qsx 'BLUETOOTH=on' "$BOARD" || rm -f "$BTMARK"
 exit $bad
