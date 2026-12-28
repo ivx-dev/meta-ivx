@@ -14,7 +14,7 @@ SDKIMAGE_FEATURES = "dev-pkgs"
 TOOLCHAIN_HOST_TASK = "packagegroup-cross-canadian-${MACHINE} nativesdk-sdk-provides-dummy \
     nativesdk-packagegroup-qt6-toolchain-host-essentials nativesdk-qtshadertools-tools \
     nativesdk-cmake nativesdk-ninja nativesdk-pkgconf \
-    nativesdk-protobuf-compiler nativesdk-grpc-compiler nativesdk-nanopb-generator nativesdk-capnproto \
+    nativesdk-protobuf-compiler nativesdk-grpc-compiler nativesdk-nanopb-generator nativesdk-capnproto-compiler \
     nativesdk-artheia nativesdk-mender-artifact"
 TOOLCHAIN_HOST_TASK:remove = "nativesdk-flutter-sdk"
 
