@@ -10,9 +10,13 @@ def ivx_rising(pkgv, count):
 def ivx_commits(d):
     """how many commits lead to those that the recipe is built from, all its git sources together"""
     import subprocess
-    fetch = bb.fetch2.Fetch([u for u in (d.getVar("SRC_URI") or "").split() if u.startswith(("git://", "gitsm://"))], d)
+    urls = [u for u in (d.getVar("SRC_URI") or "").split() if u.startswith(("git://", "gitsm://"))]
+    if not urls:
+        bb.fatal("ivx-rising: the version names a commit, and the recipe has no git source")
+    fetch = bb.fetch2.Fetch(urls, d)
     total = 0
-    for ud in fetch.ud.values():
+    # fetch.ud is BitBake's own store: it may hold the recipe's other sources too
+    for ud in [fetch.ud[u] for u in urls]:
         # do_package runs under pseudo, for whom the download is another user's
         git = ["git", "-c", "safe.directory=*", "-C", ud.clonedir]
         for args in (["rev-parse", "--is-shallow-repository"], ["rev-list", "--count", ud.revision]):
