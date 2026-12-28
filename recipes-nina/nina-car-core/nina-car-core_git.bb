@@ -34,6 +34,8 @@ inherit go-mod go-mod-update-modules pkgconfig useradd
 IVX_LOG_FILES ??= ""
 # A limit for each file, as Theia 0.3.10 reads it behind the path: ";max=1M;keep=4".
 IVX_LOG_LIMIT ??= ""
+# "1": the line of a tool's call has its values too, never a place or a secret (nina-car ab80e81's -log-values). For a test unit alone.
+NINA_LOG_VALUES ??= ""
 
 DEPENDS = "metis-rt theia-node pipewire"
 # Go's own library is in the program: she is the only Go program with it.
@@ -68,6 +70,10 @@ do_install:append() {
             echo "d /var/log/ivx/nina-${one%%:*} 2750 ${one#*:} theia -" >> ${D}${nonarch_libdir}/tmpfiles.d/nina.conf
         done
         [ "$(grep -c '"logger"' ${D}${nonarch_libdir}/theia/tree.d/nina.json)" = 2 ] || bbfatal "nina.json: her two programs were not given their logs"
+    fi
+    if [ "${NINA_LOG_VALUES}" = 1 ]; then
+        sed -i 's,^\( *\)"-pages-group"\, "nina"\,$,&\n\1"-log-values"\,,' ${D}${nonarch_libdir}/theia/tree.d/nina.json
+        grep -q '"-log-values"' ${D}${nonarch_libdir}/theia/tree.d/nina.json || bbfatal "nina.json: -log-values has no place"
     fi
     install -D -m 0644 ${UNPACKDIR}/nina.yaml ${D}${sysconfdir}/ivx/services.d/nina.yaml
 }

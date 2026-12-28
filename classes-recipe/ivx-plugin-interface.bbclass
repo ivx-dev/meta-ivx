@@ -12,6 +12,12 @@ IVX_INTERFACE_FILE ?= "${UNPACKDIR}/hmi/plugins/INTERFACE"
 # services, folders and memory_mb are as old as the number, and go without.
 IVX_MANIFEST_READER ?= "${S}/ivi-core/Plugin.cpp"
 
+# "1": a file for each program's log (meta-ivx-emu, theia-rig), a plugin's that Theia's supervisor starts among them (ivx-hmi plugins/tree.cmake). IVX_LOG_LIMIT
+# is its limit, as Theia 0.3.10 reads it behind the path: ";max=1M;keep=4".
+IVX_LOG_FILES ??= ""
+IVX_LOG_LIMIT ??= ""
+EXTRA_OECMAKE:append = "${@" -DIVX_PLUGIN_LOG=/var/log/ivx '-DIVX_PLUGIN_LOG_LIMIT=%s'" % d.getVar('IVX_LOG_LIMIT') if d.getVar('IVX_LOG_FILES') == '1' else ''}"
+
 def ivx_manifest_keys(text):
     """the keys under `system` in IVI Core's reader, without the oldest three; None when its list is not found, or is not one"""
     import re

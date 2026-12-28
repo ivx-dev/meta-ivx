@@ -4,7 +4,7 @@ and libyaml. Its Bazel build is the host build: that output is linked against an
 for x86-64 only."
 require ivx-hmi-source.inc
 # Goes up when the packages change and the source does not.
-PR = "r5"
+PR = "r6"
 
 SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply"
 
@@ -48,6 +48,10 @@ do_install:append() {
     install -m0644 ${UNPACKDIR}/ivx-system-ui.service ${UNPACKDIR}/ivx-audiod.service ${UNPACKDIR}/ivx-target.service ${D}${systemd_system_unitdir}/
     install -D -m0755 ${UNPACKDIR}/ivx-target-apply ${D}${libexecdir}/ivx/ivx-target-apply
     install -m0644 ${UNPACKDIR}/system-ui.env ${D}${sysconfdir}/ivx/system-ui.env
+    # Its log and IVI Core's in a file of their own; the folder is theia-rig's.
+    if [ "${IVX_LOG_FILES}" = 1 ]; then
+        echo "THEIA_LOGGER=file:/var/log/ivx/system-ui/system-ui.log${IVX_LOG_LIMIT}" >> ${D}${sysconfdir}/ivx/system-ui.env
+    fi
     if ${@bb.utils.contains('PACKAGECONFIG', 'market', 'true', 'false', d)} && [ -n "${IVX_MARKET_SERVER}" ]; then
         printf '{"server": "%s"}\n' "${IVX_MARKET_SERVER}" > ${D}${sysconfdir}/ivx/marketplace.json
         chmod 0644 ${D}${sysconfdir}/ivx/marketplace.json
