@@ -1,7 +1,7 @@
-# Go 1.27.5, which Tailscale asks for: the recipes and patches of openembedded-core for 1.26.8, with this source.
+# Go 1.27.5, which Tailscale asks for: the recipes of openembedded-core for 1.26.8 with this source; its patches with the context of 1.27.5.
 require recipes-devtools/go/go-common.inc
 
-FILESEXTRAPATHS:prepend := "${COREBASE}/meta/recipes-devtools/go/go:"
+FILESEXTRAPATHS:prepend := "${FILE_DIRNAME}/go:"
 
 LIC_FILES_CHKSUM = "file://LICENSE;md5=7998cb338f82d15c0eff93b7004d272a"
 
