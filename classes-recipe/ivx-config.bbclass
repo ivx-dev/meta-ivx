@@ -1,25 +1,46 @@
-# What differs from one kind of board to another, as data: the package ivx-config-TARGET, one per kind (never per unit), the same bytes for
-# every processor. The recipe says IVX_CONFIG_DEVICE, Mender's device type, and may bring the sound's file. No program, no script,
-# nothing of one unit: the installer and the ground station refuse such a package.
-# PV is a number by hand. It goes up with every change of what is in the package, also with another zone; it does not say the zone.
+# What differs from one kind of board to another, as data: the package ivx-config-PROCESSOR-BOARD, one per kind (never per unit), the same bytes for
+# every processor. Its files are in the repository ivx, config/platforms/PROCESSOR-BOARD-IVX (see the README there); ivx's build says where that is
+# (IVX_PLATFORM_CONFIG). A build without ivx has no such package. platform.json has the device type and the version, which goes up with every change.
+# No program, no script, nothing of one unit: the installer and the ground station refuse such a package.
 inherit allarch
 LICENSE ?= "Apache-2.0"
 LIC_FILES_CHKSUM ?= "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 # The package's name says the processor and the board, ivx-config-aarch64-pi4; so the target is aarch64-pi4-IVX. What holds a car to it is the device type:
 # the installer compares target.json's with the car's own before it lays anything (ivx-update-modules, config_fits).
 IVX_CONFIG_TARGET = "${@d.getVar('BPN').replace('ivx-config-', '', 1)}-IVX"
-IVX_CONFIG_DEVICE ?= ""
+IVX_PLATFORM_CONFIG ?= ""
+def ivx_platform(d):
+    import json
+    path = "%s/%s/platform.json" % (d.getVar("IVX_PLATFORM_CONFIG"), d.getVar("IVX_CONFIG_TARGET"))
+    return json.load(open(path)) if os.path.exists(path) else {}
+PV = "${@ivx_platform(d).get('version', 0)}"
+IVX_CONFIG_DEVICE = "${@ivx_platform(d).get('device_type', '')}"
+FILESEXTRAPATHS:prepend := "${IVX_PLATFORM_CONFIG}/${IVX_CONFIG_TARGET}:"
+S = "${UNPACKDIR}"
 # The building machine's own zone, so that no layer names one; "" leaves the clock to the image.
 IVX_CONFIG_ZONE ?= "${@os.path.realpath('/etc/localtime').partition('/zoneinfo/')[2]}"
-# A file for WirePlumber, in UNPACKDIR; "" for the sound as it is everywhere.
-IVX_CONFIG_AUDIO ?= ""
-# What Android Auto's picture asks of the board (IVX_AA_DECODER, IVX_AA_CONVERT, IVX_AA_VIDEO, IVX_AA_MARGINS), a file in UNPACKDIR; "" for the image's own.
-IVX_CONFIG_ANDROID_AUTO ?= ""
-# Nina's microphone, where the board has one of its own for her: NINA_MIC_ARGS=-audio and the name of her part for it. A file in UNPACKDIR; "" for the default one.
-IVX_CONFIG_NINA ?= ""
-# What the board's firmware is to do, by name and never as its file's own words (HEADPHONE_SOCKET=on), a file in UNPACKDIR; "" leaves it alone. It holds from
-# the next start of the board on. Needs an ivx-audiod of 28 December 2026 or later: an earlier one says that it knows no setting `board`.
-IVX_CONFIG_BOARD ?= ""
+# The files that the folder has. For WirePlumber; what Android Auto's picture asks of the board; Nina's microphone, where the board has one of its own
+# for her; what the board's firmware is to do from its next start on, by name and never in its file's own words. The last needs an ivx-audiod of 28 December
+# 2026 or later: an earlier one says that it knows no setting `board`.
+IVX_CONFIG_AUDIO = "${@ivx_config_file(d, 'audio.conf')}"
+IVX_CONFIG_ANDROID_AUTO = "${@ivx_config_file(d, 'android-auto.env')}"
+IVX_CONFIG_NINA = "${@ivx_config_file(d, 'nina.env')}"
+IVX_CONFIG_BOARD = "${@ivx_config_file(d, d.getVar('IVX_CONFIG_TARGET') + '.conf')}"
+def ivx_config_file(d, name):
+    return name if os.path.exists("%s/%s/%s" % (d.getVar("IVX_PLATFORM_CONFIG"), d.getVar("IVX_CONFIG_TARGET"), name)) else ""
+python () {
+    folder = "%s/%s" % (d.getVar("IVX_PLATFORM_CONFIG"), d.getVar("IVX_CONFIG_TARGET"))
+    if not d.getVar("IVX_PLATFORM_CONFIG"):
+        raise bb.parse.SkipRecipe("the boards' settings are in the repository ivx: IVX_PLATFORM_CONFIG is not said")
+    if not ivx_platform(d):
+        raise bb.parse.SkipRecipe("no " + folder)
+    for name in ["platform.json"] + os.listdir(folder):
+        bb.parse.mark_dependency(d, os.path.join(folder, name))
+    for one in ("AUDIO", "ANDROID_AUTO", "NINA", "BOARD"):
+        name = d.getVar("IVX_CONFIG_" + one)
+        if name:
+            d.appendVar("SRC_URI", " file://" + name)
+}
 RPROVIDES:${PN} += "ivx-config"
 RCONFLICTS:${PN} += "ivx-config"
 RDEPENDS:${PN} += "ivx-config-schema (= 1)"
