@@ -32,6 +32,8 @@ inherit go-mod go-mod-update-modules pkgconfig useradd
 
 # "1": a file for each program's log (meta-ivx-emu, theia-rig).
 IVX_LOG_FILES ??= ""
+# A limit for each file, as Theia 0.3.10 reads it behind the path: ";max=1M;keep=4".
+IVX_LOG_LIMIT ??= ""
 
 DEPENDS = "metis-rt theia-node pipewire"
 # Go's own library is in the program: she is the only Go program with it.
@@ -62,7 +64,7 @@ do_install:append() {
     # Her log and her view's in files of their own, each its user's (/var/log/ivx is theia-rig's).
     if [ "${IVX_LOG_FILES}" = 1 ]; then
         for one in core:nina view:nina.view; do
-            sed -i "s,^\( *\)\"name\": \"nina_${one%%:*}\"\,\$,&\n\1\"logger\": \"file:/var/log/ivx/nina-${one%%:*}/nina-${one%%:*}.log\"\,," ${D}${nonarch_libdir}/theia/tree.d/nina.json
+            sed -i "s,^\( *\)\"name\": \"nina_${one%%:*}\"\,\$,&\n\1\"logger\": \"file:/var/log/ivx/nina-${one%%:*}/nina-${one%%:*}.log${IVX_LOG_LIMIT}\"\,," ${D}${nonarch_libdir}/theia/tree.d/nina.json
             echo "d /var/log/ivx/nina-${one%%:*} 2750 ${one#*:} theia -" >> ${D}${nonarch_libdir}/tmpfiles.d/nina.conf
         done
         [ "$(grep -c '"logger"' ${D}${nonarch_libdir}/theia/tree.d/nina.json)" = 2 ] || bbfatal "nina.json: her two programs were not given their logs"
