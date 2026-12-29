@@ -32,6 +32,13 @@ class Addresses(unittest.TestCase):
         assert p["nina_view"]["user"] != p["nina_core"]["user"]
         assert opened(p["nina_core"], "-pages-group") == "nina"
 
+    def test_who_stands_in_for_her_is_a_plugin(self):
+        # Installed by a person, never the system's: she finds them among the car's plugins (29 December 2026).
+        core = programs()["nina_core"]
+        assert opened(core, "-plugins") == "/usr/share/ivx/plugins"
+        assert "-personas" not in core["start_cmd"]
+        assert not list(TREE.parents[2].glob("*personas*")), "a recipe brings persons with the system"
+
 
 if __name__ == "__main__":
     unittest.main()

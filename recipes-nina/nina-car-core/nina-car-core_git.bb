@@ -25,8 +25,8 @@ SRCREV = "${NINA_CAR}"
 PV = "0.1+git"
 # r1: her view is a child of her group (PLT-SUP step 2). r2: her port for the view's pages is open (day and night).
 # r3: she hears day and night on the vehicle's Databroker, and nina-car-daynight says it there.
-# r4: she is told where the personas are (nina-car-personas).
-PR = "r4"
+# r5: who else can stand in for her is a plugin of the marketplace, ivx-plugin-persona-NAME, found in her folder of plugins; the system brings none.
+PR = "r5"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
@@ -60,9 +60,8 @@ do_configure:append() {
     cp -r ${STAGING_DATADIR}/theia/go ${S}/src/${NINA_REPO}/theia-go
     (cd ${S}/src/${GO_IMPORT} && ${GO} mod edit -replace github.com/perotheia/theia/go=../theia-go)
     pins=${S}/src/${NINA_REPO}/.github/workflows/ci.yml
-    grep -q "PIN_CAR_PERSONALITY: ${NINA_CAR_PERSONALITY}$" $pins && grep -q "PIN_NARRATIVES: ${NINA_NARRATIVES}$" $pins &&
-        grep -q "PIN_NINA_PLUGINS: ${NINA_PLUGINS}$" $pins ||
-        bbfatal "nina-car-rules-pins.inc is not what nina-car ${SRCREV} was made with: $(grep -E 'PIN_(CAR_PERSONALITY|NARRATIVES|NINA_PLUGINS)' $pins | tr '\n' ' ')"
+    grep -q "PIN_CAR_PERSONALITY: ${NINA_CAR_PERSONALITY}$" $pins && grep -q "PIN_NARRATIVES: ${NINA_NARRATIVES}$" $pins ||
+        bbfatal "nina-car-rules-pins.inc is not what nina-car ${SRCREV} was made with: $(grep -E 'PIN_(CAR_PERSONALITY|NARRATIVES)' $pins | tr '\n' ' ')"
 }
 
 do_install:append() {
@@ -125,6 +124,6 @@ GROUPADD_PARAM:${PN} = "--system pipewire"
 GROUPMEMS_PARAM:${PN} = "--group pipewire --add nina"
 FILES:${PN} += "${nonarch_libdir}/theia/tree.d/nina.json ${nonarch_libdir}/tmpfiles.d/nina.conf"
 # nina.json starts her view too, which is that package's.
-RDEPENDS:${PN} = "ivx-nina-view nina-car-rules nina-car-personas nina-wake ca-certificates pipewire pipewire-tools"
+RDEPENDS:${PN} = "ivx-nina-view nina-car-rules nina-wake ca-certificates pipewire pipewire-tools"
 RRECOMMENDS:${PN} += "nina-wake-models"
 RPROVIDES:${PN} += "ivx-nina-base (= ${NINA_CAR})"

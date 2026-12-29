@@ -20,7 +20,6 @@
         "-home", "/var/lib/nina",
         "-grpc", "unix:/run/nina/core.sock",
         "-rules", "/usr/share/nina/rules/personality",
-        "-personas", "/usr/share/nina/personas",
         "-plugins", "/usr/share/ivx/plugins",
         "-audio-port", "/run/ivx/audio.sock",
         "-panel-group",
