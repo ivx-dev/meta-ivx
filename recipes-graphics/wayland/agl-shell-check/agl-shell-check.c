@@ -220,17 +220,17 @@ int main(int argc, char **argv)
 	agl_shell_set_app_position(sc->shell, A, 5, 5);
 	expect("a move of an app that does not run", A, 0, 0, 0, 0, 0);
 
-	agl_shell_set_app_float(sc->shell, A, 910, 64);
+	agl_shell_set_app_float(sc->shell, A, 960, 64);
 	wl_display_flush(sc->display);
 	run(0.1);
-	struct window *a = window(ac, A, 370, 336);
+	struct window *a = window(ac, A, 320, 336);
 	wl_surface_commit(a->surface);
-	expect("first map at set_app_float's place", A, one, 910, 64, 370, 336);
+	expect("first map at set_app_float's place", A, one, 960, 64, 320, 336);
 
 	agl_shell_set_app_position(sc->shell, A, 800, 20);
-	expect("a move", A, one, 800, 20, 370, 336);
+	expect("a move", A, one, 800, 20, 320, 336);
 	agl_shell_set_app_position(sc->shell, A, 800, 20);
-	expect("a move to the same place is answered", A, one, 800, 20, 370, 336);
+	expect("a move to the same place is answered", A, one, 800, 20, 320, 336);
 
 	agl_shell_set_app_scale(sc->shell, A, 64, 48);
 	expect("a resize, on the commit that takes it", A, one, 800, 20, 64, 48);
@@ -238,10 +238,10 @@ int main(int argc, char **argv)
 	expect("a resize to the same size is answered", A, one, 800, 20, 64, 48);
 
 	a->slow = 2;
-	agl_shell_set_app_scale(sc->shell, A, 370, 336);
-	expect("commits at the old size first are no answer", A, one, 800, 20, 370, 336);
+	agl_shell_set_app_scale(sc->shell, A, 320, 336);
+	expect("commits at the old size first are no answer", A, one, 800, 20, 320, 336);
 
-	draw(a, 370, 336, 0x0000ff00);
+	draw(a, 320, 336, 0x0000ff00);
 	expect("a commit that changes nothing", A, 0, 0, 0, 0, 0);
 	draw(a, 300, 300, 0x0000ff00);
 	expect("the app changes its size by itself", A, one, 800, 20, 300, 300);
@@ -267,7 +267,7 @@ int main(int argc, char **argv)
 	expect("a move while hidden is not applied", A, 0, 0, 0, 0, 0);
 	agl_shell_activate_app(sc->shell, A, sc->output);
 	/* set_app_float's place, not the last one: agl-compositor does not keep set_app_position's */
-	expect("shown again", A, one, 910, 64, 300, 300);
+	expect("shown again", A, one, 960, 64, 300, 300);
 
 	agl_shell_set_app_float(sc->shell, B, 100, 50);
 	run(0.4);
@@ -289,7 +289,7 @@ int main(int argc, char **argv)
 		agl_shell_ext_doas_shell_client(ext);
 		while (!ec->doas && wl_display_dispatch(ec->display) >= 0) {}
 		bind_shell(ec, version);
-		expect("a second client learns what is on the screen", A, 1, 910, 64, 300, 300);
+		expect("a second client learns what is on the screen", A, 1, 960, 64, 300, 300);
 		agl_shell_set_app_position(ec->shell, A, 600, 10);
 		expect("both clients are told of its move", A, 2, 600, 10, 300, 300);
 	}
@@ -297,12 +297,12 @@ int main(int argc, char **argv)
 
 	leave(ac);
 	run(0.4); n_events = 0;
-	agl_shell_set_app_float(sc->shell, A, 910, 64);
+	agl_shell_set_app_float(sc->shell, A, 960, 64);
 	run(0.1);
 	ac = join();
-	a = window(ac, A, 370, 336);
+	a = window(ac, A, 320, 336);
 	wl_surface_commit(a->surface);
-	expect("the same app started again", A, one, 910, 64, 370, 336);
+	expect("the same app started again", A, one, 960, 64, 320, 336);
 	printf("%d passed, %d failed\n", passed, failed);
 	if (argc > 2) { printf("holding\n"); run(atof(argv[2])); }
 	return failed ? 1 : 0;
