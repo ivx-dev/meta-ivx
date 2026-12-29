@@ -4,7 +4,7 @@ and libyaml. Its Bazel build is the host build: that output is linked against an
 for x86-64 only."
 require ivx-hmi-source.inc
 # Goes up when the packages change and the source does not.
-PR = "r7"
+PR = "r8"
 
 SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply"
 
@@ -59,7 +59,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-weather ivx-plugin-feeds ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-plugin-google ivx-google-system ivx-persona"
+PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-feeds ivx-plugin-narration ivx-plugin-timers ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-plugin-google ivx-google-system ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
@@ -91,12 +91,6 @@ RDEPENDS:ivx-plugin-web-radio = "ivx-system-ui ivx-audiod mpd"
 INSANE_SKIP:ivx-plugin-web-radio += "libdir"
 
 # It asks nobody and sends nothing before a person's yes in its panel.
-SUMMARY:ivx-plugin-weather = "The IVX weather: process, view and Nina's part"
-FILES:ivx-plugin-weather = "${datadir}/ivx/plugins/weather ${libexecdir}/ivx/weather ${nonarch_libdir}/tmpfiles.d/ivx-plugin-weather.conf \
-                            ${nonarch_libdir}/theia/tree.d/ivx-weather.json"
-RDEPENDS:ivx-plugin-weather = "ivx-system-ui ca-certificates"
-INSANE_SKIP:ivx-plugin-weather += "libdir"
-
 # Its publishers are the demonstration's choice (ivx-hmi plugins/feeds/README.md).
 SUMMARY:ivx-plugin-feeds = "The IVX news: process, view and Nina's part"
 FILES:ivx-plugin-feeds = "${datadir}/ivx/plugins/feeds ${libexecdir}/ivx/feeds ${nonarch_libdir}/tmpfiles.d/ivx-plugin-feeds.conf \
