@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 SRC_URI = "git://github.com/ivx-dev/ivx-plugin-google.git;protocol=https;branch=main;name=own;destsuffix=own \
            git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main;name=hmi;destsuffix=hmi"
-SRCREV_own ?= "8126529999f2fd1a6d9c1af8f530fbd68028bb46"
+SRCREV_own ?= "39f20b583f2c00c9fa8f4bf5ef87177890c8ef8d"
 # ivx's build-image puts its lock's commit in place of this one: what the plugin shares is then the System UI's own.
 SRCREV_hmi ?= "30d36a153a1d03fb1c6d3da981844fdb5d69e11f"
 SRCREV_FORMAT = "own_hmi"
