@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 SRC_URI = "git://github.com/ivx-dev/ivx-plugin-weather.git;protocol=https;branch=main;name=own;destsuffix=own \
            git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main;name=hmi;destsuffix=hmi"
-SRCREV_own ?= "6574b6509c82d9aeec4d5e7f078bc3df131deef7"
+SRCREV_own ?= "6120d26a092c62ebc5926a8751376d50c95affd7"
 # ivx's build-image puts its lock's commit in place of this one: what the plugin shares is then the System UI's own.
 SRCREV_hmi ?= "0b737761af3d85dac9ca092bfaf82bc3811acf40"
 SRCREV_FORMAT = "own_hmi"
