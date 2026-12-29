@@ -90,7 +90,6 @@ RDEPENDS:ivx-plugin-web-radio = "ivx-system-ui ivx-audiod mpd"
 # A plugin's view is in the plugin's folder (ivi-core/README.md), not below libdir.
 INSANE_SKIP:ivx-plugin-web-radio += "libdir"
 
-# It asks nobody and sends nothing before a person's yes in its panel.
 # Its publishers are the demonstration's choice (ivx-hmi plugins/feeds/README.md).
 SUMMARY:ivx-plugin-feeds = "The IVX news: process, view and Nina's part"
 FILES:ivx-plugin-feeds = "${datadir}/ivx/plugins/feeds ${libexecdir}/ivx/feeds ${nonarch_libdir}/tmpfiles.d/ivx-plugin-feeds.conf \
