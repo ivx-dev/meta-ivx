@@ -18,6 +18,8 @@ LIC_FILES_CHKSUM += "\
     file://pkg/mod/github.com/googleapis/enterprise-certificate-proxy@v0.3.4/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57;spdx=Apache-2.0 \
     file://pkg/mod/github.com/gorilla/websocket@v1.5.3/LICENSE;md5=c007b54a1743d596f46b2748d9f8c044;spdx=BSD-2-Clause \
     file://pkg/mod/github.com/ibn!hatab/fsttm/go@v0.0.0-20261122153613-e28e1af02c58/LICENSE;md5=1528318d1301fd2cf0ca901bf0596b3b;spdx=MIT \
+    file://pkg/mod/github.com/k2-fsa/sherpa-onnx-go-linux@v1.13.6/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57;spdx=Apache-2.0 \
+    file://pkg/mod/github.com/k2-fsa/sherpa-onnx-go@v1.13.6/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57;spdx=Apache-2.0 \
     file://pkg/mod/github.com/maxhawkins/go-webrtcvad@v0.0.0-20210121163624-be60036f3083/LICENSE;md5=eef4e5b4a6de71bc6925ce2397890f60;spdx=MIT \
     file://pkg/mod/github.com/metis-lang-dev/metis-runtime@v0.1.1-0.20261224081731-8179fbd097b8/LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57;spdx=Apache-2.0 \
     file://pkg/mod/github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go@v0.0.0-20261222125000-42df96947e29/LICENSE;md5=86d3f3a95c324c9479bd8986968f4327;spdx=Apache-2.0 \

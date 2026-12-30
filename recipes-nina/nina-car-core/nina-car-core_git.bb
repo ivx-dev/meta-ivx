@@ -9,10 +9,11 @@ LIC_FILES_CHKSUM = "file://src/${NINA_REPO}/LICENSE;md5=3b83ef96387f14655fc854dd
 # Go's name for her module; where it is fetched from is SRC_URI's.
 NINA_REPO = "github.com/nina-ai-dev/nina-car"
 GO_IMPORT = "${NINA_REPO}/core"
-# gRPC alone, and no speech library linked in: she opens the one for her wake word herself (nina-wake).
+# gRPC alone. sherpa-onnx is linked in, for her second listener: her name at the head of a sentence said in one breath. Its library and the one
+# ONNX runtime are nina-wake's; without the models of it on the unit (nina-wake-models, kws) the first listens alone.
 # In both, because update_modules reads GO_INSTALL only and the compiler GOBUILDFLAGS; without grpc she has no panel and ends at once.
 # pipewire: her microphone and voice are streams of PipeWire's library; without it she starts deaf.
-NINA_TAGS = "-tags=grpc,nosherpa,pipewire"
+NINA_TAGS = "-tags=grpc,pipewire"
 GOBUILDFLAGS:append = " ${NINA_TAGS}"
 # PipeWire's .pc file asks for this flag, and Go takes from a .pc file only the flags on its own list.
 export CGO_CFLAGS_ALLOW = "-fno-strict-overflow"
@@ -26,7 +27,8 @@ PV = "0.1+git"
 # r1: her view is a child of her group (PLT-SUP step 2). r2: her port for the view's pages is open (day and night).
 # r3: she hears day and night on the vehicle's Databroker, and nina-car-daynight says it there.
 # r5: who else can stand in for her is a plugin of the marketplace, ivx-plugin-persona-NAME, found in her folder of plugins; the system brings none.
-PR = "r5"
+# r6: her second listener.
+PR = "r6"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
@@ -46,7 +48,7 @@ IVX_VEHICLE_BROKER ??= ""
 IVX_VEHICLE_BROKER_CA ??= "/etc/kuksa-val/CA.pem"
 IVX_VEHICLE_BROKER_NAME ??= "localhost"
 
-DEPENDS = "metis-rt theia-node pipewire"
+DEPENDS = "metis-rt theia-node pipewire nina-wake"
 # Go's own library is in the program: she is the only Go program with it.
 GO_DYNLINK = ""
 GO_LINKSHARED = ""
@@ -59,6 +61,16 @@ do_configure:append() {
     rm -rf ${S}/src/${NINA_REPO}/theia-go
     cp -r ${STAGING_DATADIR}/theia/go ${S}/src/${NINA_REPO}/theia-go
     (cd ${S}/src/${GO_IMPORT} && ${GO} mod edit -replace github.com/perotheia/theia/go=../theia-go)
+    # sherpa-onnx's Go module has its libraries looked for in the module's own folder, here the build's. In the car they are where every library is.
+    # Go unpacks a module when it first needs it, out of what was fetched: here before its line is mended.
+    (cd ${S}/src/${GO_IMPORT} && ${GO} list -modcacherw -e -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-linux)
+    for one in ${S}/pkg/mod/github.com/k2-fsa/sherpa-onnx-go-linux@*/build_linux_*.go; do
+        chmod u+w $(dirname $one) $one
+        sed -i 's/ -Wl,-rpath,[^ ]*$//' $one
+        ! grep -q rpath $one || bbfatal "$one still names a folder of the build"
+    done
+    # Go takes a module for unchangeable and keeps what it read of one, also when it unpacked it just now: it is to read the mended line.
+    rm -rf ${B}/.cache
     pins=${S}/src/${NINA_REPO}/.github/workflows/ci.yml
     grep -q "PIN_CAR_PERSONALITY: ${NINA_CAR_PERSONALITY}$" $pins && grep -q "PIN_NARRATIVES: ${NINA_NARRATIVES}$" $pins ||
         bbfatal "nina-car-rules-pins.inc is not what nina-car ${SRCREV} was made with: $(grep -E 'PIN_(CAR_PERSONALITY|NARRATIVES)' $pins | tr '\n' ' ')"

@@ -16,6 +16,8 @@ SRC_URI += "\
     gomod://github.com/googleapis/enterprise-certificate-proxy;version=v0.3.4;sha256sum=62c3886135ab3c5c34652ef9808f339f939e1692730d789a526af15ee82484de \
     gomod://github.com/gorilla/websocket;version=v1.5.3;sha256sum=dbbd31dd0f08548c5dc43e4c2f12bbba66abff5252b224b1cd06afbb72783a76 \
     gomod://github.com/ibnHatab/fsttm/go;version=v0.0.0-20261122153613-e28e1af02c58;sha256sum=00fea73c18a7f5e36faca051219a4090b785f8cfcb3dba2eca2a3c7ffe37ccd0 \
+    gomod://github.com/k2-fsa/sherpa-onnx-go-linux;version=v1.13.6;sha256sum=a497ec1dd312ed7696775c2fe5c86e3d2e987d3b83f24cb954fcc9f37d680f50 \
+    gomod://github.com/k2-fsa/sherpa-onnx-go;version=v1.13.6;sha256sum=47e099d067268b1dc0a660b3dd069c00e0a13b266eaebde0a2fccbdcd7c7361f \
     gomod://github.com/maxhawkins/go-webrtcvad;version=v0.0.0-20210121163624-be60036f3083;sha256sum=fb7ba2b81d7e6ea6badffeb3554781bec605d5c9b550856a3ad27fd738b5b74e \
     gomod://github.com/metis-lang-dev/metis-runtime;version=v0.1.1-0.20261224081731-8179fbd097b8;sha256sum=11f0321116072ed0f36cde57521e9fdd39e7d57c1856fed6067bfe2800046880 \
     gomod://github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go;version=v0.0.0-20261222125000-42df96947e29;sha256sum=099717a99918394c03101b198671b57885f808ce4e7947fccf8d5f50d6f84b6e \
