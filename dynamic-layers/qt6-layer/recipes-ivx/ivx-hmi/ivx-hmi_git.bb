@@ -4,7 +4,7 @@ and libyaml. Its Bazel build is the host build: that output is linked against an
 for x86-64 only."
 require ivx-hmi-source.inc
 # Goes up when the packages change and the source does not.
-PR = "r11"
+PR = "r12"
 
 SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply"
 
@@ -29,9 +29,6 @@ PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
 # market: a person installs, updates and removes plugins in Settings (ivx-hmi market/README.md). Off as it stands. It needs the update module
 # ivx-bundle with mender-artifact on the target.
 PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
-# A second marketplace, typed in Settings, http in a private network too: for trials of the lab. Off here and in every layer: only a
-# build's own local configuration turns it on. What it offers needs the same signature.
-PACKAGECONFIG[market-dev] = "-DIVX_MARKET_DEV_SOURCE=ON,-DIVX_MARKET_DEV_SOURCE=OFF"
 # Where the marketplace is, for /etc/ivx/marketplace.json: an https address. What comes from it counts by its signature alone. Empty: the file
 # is another package's.
 IVX_MARKET_SERVER ??= "https://raw.githubusercontent.com/ivx-dev/ivx-plugins/main/market"
