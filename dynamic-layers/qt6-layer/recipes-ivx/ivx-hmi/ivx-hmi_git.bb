@@ -29,9 +29,9 @@ PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
 # market: a person installs, updates and removes plugins in Settings (ivx-hmi market/README.md). Off as it stands. It needs the update module
 # ivx-bundle with mender-artifact on the target.
 PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
-# Where the marketplace is, for /etc/ivx/marketplace.json: an https address. What comes from it counts by its signature alone. Empty: the file
-# is another package's.
-IVX_MARKET_SERVER ??= "https://raw.githubusercontent.com/ivx-dev/ivx-plugins/main/market"
+# The plugins come from the ground station's depot, by the car's own way to it. A fleet without one can name a signed listing's server here, an
+# https address, for /etc/ivx/marketplace.json; it counts until a depot has answered. Empty: no such file.
+IVX_MARKET_SERVER ??= ""
 
 do_configure:append() {
     # ivx-audiod's package says that it sets the microphone array (ivx-config-schema 2, below): only with a source that does.
