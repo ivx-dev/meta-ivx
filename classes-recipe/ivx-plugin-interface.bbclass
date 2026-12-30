@@ -64,6 +64,24 @@ def ivx_plugin_version(text, pkgv, pkgr):
     commits = re.search(r"\+git[^+]*\+([0-9a-f_]+)$", pkgv)
     return said[0][1], pkgr + (".g" + commits[1] if commits else "")
 
+def ivx_plugin_rights(plugin, scopes):
+    """the rights on the vehicle that a plugin is built with, as one word. scopes: {file name: its text}. Order and '#' comments do not
+    count, as the updater reads the lists; a right more or less is another word."""
+    import hashlib
+    lists = {name: sorted({word for line in text.splitlines() for word in line.split("#")[0].split()}) for name, text in scopes.items()}
+    said = "".join("%s\n%s" % (name, "".join(" %s\n" % word for word in words)) for name, words in sorted(lists.items()))
+    return "ivx-plugin-rights(%s.%s)" % (plugin, hashlib.sha256(said.encode()).hexdigest()[:16])
+
+def ivx_scopes(folder, files):
+    """{name: text} of the lists of rights in folder that a package with FILES files has"""
+    import fnmatch, glob, os
+    found = {}
+    for path in sorted(glob.glob(folder + "/etc/ivx/vehicle/*.scope")):
+        if any(fnmatch.fnmatchcase(path[len(folder):], one) or path[len(folder):].startswith(one.rstrip("/") + "/") for one in files):
+            with open(path) as f:
+                found[os.path.basename(path)] = f.read()
+    return found
+
 python populate_packages:prepend () {
     import re
     import glob, os
@@ -100,6 +118,17 @@ python populate_packages:prepend () {
             bb.fatal("%s: its section `system` can not be read, a key to a line, so what it asks of a car can not be said" % manifest)
         for key in keys:
             d.appendVar("RDEPENDS:" + package, " ivx-plugin-key(%s)" % key)
+        # Its rights on the vehicle are in ivx-NAME-system, which only a bundle brings. The plugin comes from the depot too: so it asks for just
+        # those that it was built with, and a car with others refuses it before anything is changed. What it may set is a package that a car
+        # may be without (ivx-NAME-system-set), and is not in the word.
+        name = package[len("ivx-plugin-"):]
+        system = "ivx-%s-system" % name
+        if system in d.getVar("PACKAGES").split():
+            scopes = ivx_scopes(d.getVar("D"), (d.getVar("FILES:" + system) or "").split())
+            if scopes:
+                rights = ivx_plugin_rights(name, scopes)
+                d.appendVar("RPROVIDES:" + system, " " + rights)
+                d.appendVar("RDEPENDS:" + package, " " + rights)
     if "ivx-system-ui" in d.getVar("PACKAGES").split():
         reader = d.getVar("IVX_MANIFEST_READER")
         try:

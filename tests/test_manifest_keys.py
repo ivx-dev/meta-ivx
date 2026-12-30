@@ -2,6 +2,7 @@
 """What the System UI's package says of the plugin.yaml keys it knows (classes-recipe/ivx-plugin-interface.bbclass), without a build."""
 import pathlib
 import re
+import tempfile
 import unittest
 
 CLASS = pathlib.Path(__file__).resolve().parent.parent / "classes-recipe/ivx-plugin-interface.bbclass"
@@ -12,6 +13,9 @@ exec(re.search(r"^def ivx_plugin_keys.*?(?=^\S)", CLASS.read_text(), re.M | re.S
 asks = scope["ivx_plugin_keys"]
 exec(re.search(r"^def ivx_plugin_version.*?(?=^\S)", CLASS.read_text(), re.M | re.S)[0], scope)
 version = scope["ivx_plugin_version"]
+for name in ("ivx_plugin_rights", "ivx_scopes"):
+    exec(re.search(r"^def %s.*?(?=^\S)" % name, CLASS.read_text(), re.M | re.S)[0], scope)
+rights, scopes = scope["ivx_plugin_rights"], scope["ivx_scopes"]
 RISING = CLASS.with_name("ivx-rising.bbclass")
 exec(re.search(r"^def ivx_rising.*?(?=^\S)", RISING.read_text(), re.M | re.S)[0], scope)
 rising = scope["ivx_rising"]
@@ -37,6 +41,32 @@ class Rising(unittest.TestCase):
 
     def test_a_plugins_release_still_names_its_commits(self):
         self.assertEqual(version("version: 0.3.1\n", rising("0.1+git0+934229ac8d", 412), "r6.0"), ("0.3.1", "r6.0.g934229ac8d"))
+
+
+class Rights(unittest.TestCase):
+    HAS = {"ivx-cabin.scope": "# what it reads\ngroup:ivx-cabin\nread:Vehicle.Speed\nread:Vehicle.Cabin.Door.*\n"}
+
+    def test_a_right_more_or_less_is_another_word(self):
+        was = rights("cabin", self.HAS)
+        self.assertRegex(was, r"^ivx-plugin-rights\(cabin\.[0-9a-f]{16}\)$")
+        text = self.HAS["ivx-cabin.scope"]
+        for other in ({"ivx-cabin.scope": text + "read:Vehicle.Width\n"}, {"ivx-cabin.scope": text.replace("read:Vehicle.Speed\n", "")},
+                      {"ivx-cabin.scope": text.replace("read:Vehicle.Speed", "actuate:Vehicle.Speed")}, {"ivx-other.scope": text}, {**self.HAS, "ivx-other.scope": ""}):
+            self.assertNotEqual(rights("cabin", other), was, other)
+        self.assertNotEqual(rights("climate", self.HAS), was)
+
+    def test_order_and_comments_do_not_count(self):
+        self.assertEqual(rights("cabin", {"ivx-cabin.scope": "read:Vehicle.Cabin.Door.*   read:Vehicle.Speed # why\n\ngroup:ivx-cabin\nread:Vehicle.Speed"}), rights("cabin", self.HAS))
+
+    def test_the_lists_are_those_of_the_one_package(self):
+        with tempfile.TemporaryDirectory() as root:
+            at = pathlib.Path(root) / "etc/ivx/vehicle"
+            at.mkdir(parents=True)
+            for name in ("ivx-cabin.scope", "ivx-cabin-set.scope", "ivx-cabin.token"):
+                (at / name).write_text(name)
+            self.assertEqual(scopes(root, ["/usr/lib/x", "/etc/ivx/vehicle/ivx-cabin.scope"]), {"ivx-cabin.scope": "ivx-cabin.scope"})
+            self.assertEqual(sorted(scopes(root, ["/etc/ivx/vehicle"])), ["ivx-cabin-set.scope", "ivx-cabin.scope"])
+            self.assertEqual(scopes(root, ["/usr/lib/x"]), {})
 
 
 class Keys(unittest.TestCase):
