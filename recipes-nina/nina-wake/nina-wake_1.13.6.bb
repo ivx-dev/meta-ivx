@@ -4,7 +4,7 @@ wake word and the one of her second listener (kws: her name in a sentence). With
 (nina-car core/carcore/wake.go)."
 HOMEPAGE = "https://github.com/ivx-dev/nina-car"
 LICENSE = "MIT & Apache-2.0 & CC-BY-NC-SA-4.0"
-PR = "r1"
+PR = "r2"
 LICENSE:${PN} = "MIT & Apache-2.0"
 LICENSE:${PN}-models = "CC-BY-NC-SA-4.0 & Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302 file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
@@ -17,10 +17,10 @@ S = "${UNPACKDIR}/github.com/k2-fsa/sherpa-onnx-go-linux@v${PV}"
 IVX_NINA_WAKE ??= ""
 # kws: sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01, of its author's github.com/pkufool/keyword-spotting-models (v0.1). Its files are
 # Apache-2.0; the terms of the data that it was trained on (GigaSpeech) are not read in full: to be cleared, like openWakeWord's models, before a car is sold.
-# nina-keywords.txt is ours: her name in the model's tokens.
+# nina-keywords.txt and stop-keywords.txt are ours: her name, and the words that stop her while she speaks, in the model's tokens.
 KWS = "epoch-12-avg-2-chunk-16-left-64.int8.onnx"
 NINA_WAKE_MODELS = "melspectrogram.onnx embedding_model.onnx nina.onnx \
-                    kws/encoder-${KWS} kws/decoder-${KWS} kws/joiner-${KWS} kws/tokens.txt kws/nina-keywords.txt"
+                    kws/encoder-${KWS} kws/decoder-${KWS} kws/joiner-${KWS} kws/tokens.txt kws/nina-keywords.txt kws/stop-keywords.txt"
 do_install[file-checksums] += "${@' '.join(d.getVar('IVX_NINA_WAKE') + '/' + m + ':True' for m in d.getVar('NINA_WAKE_MODELS').split()) if d.getVar('IVX_NINA_WAKE') else ''}"
 
 COMPATIBLE_HOST = "(x86_64|aarch64).*-linux"
