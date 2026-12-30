@@ -1,7 +1,7 @@
 # Her rules and her core belong together: she does not start on rules that were built with another ontology than hers.
 # These are nina-car's own PIN_CAR_PERSONALITY and PIN_NARRATIVES (.github/workflows/ci.yml) at the SRCREV of
 # nina-car-core, whose build compares them and stops when one is another.
-NINA_CAR_PERSONALITY = "7b87908c463834fcc3e06e9643b5b0b23957df84"
-NINA_NARRATIVES = "06eacc96d6400cbac3883b7784d6c29e65d5fbb2"
+NINA_CAR_PERSONALITY = "cc7bf776e573810f8835cafa1df6622c314e4fd5"
+NINA_NARRATIVES = "c5961da8155eb6f30de52dd1fb8f56d061527dd4"
 # nina-car's own commit: what was built for her asks for exactly this one (ivx-nina-base).
-NINA_CAR = "56d3ace7df4be52bda53c9b72eed2093d7bdaaa5"
+NINA_CAR = "4525b74d87e27778f8e2e6c8e94460ef03633e17"

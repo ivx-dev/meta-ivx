@@ -22,7 +22,7 @@ SRC_URI += "\
     gomod://github.com/metis-lang-dev/metis-runtime;version=v0.1.1-0.20261224081731-8179fbd097b8;sha256sum=11f0321116072ed0f36cde57521e9fdd39e7d57c1856fed6067bfe2800046880 \
     gomod://github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go;version=v0.0.0-20261222125000-42df96947e29;sha256sum=099717a99918394c03101b198671b57885f808ce4e7947fccf8d5f50d6f84b6e \
     gomod://github.com/nina-ai-dev/fsttm-live;version=v0.0.0-20261230154153-f4d78efaa0ec;sha256sum=da11cca5ed974a847f64ef5f4c5955412626775a10eaeb2fcafb1b9c663bbd47 \
-    gomod://github.com/nina-ai-dev/nina-core;version=v0.0.0-20261229143613-207b68622afd;sha256sum=c4feac305fe5c6127af34cda8c2013f65c462f2264c1e7570bf98dbcba171582 \
+    gomod://github.com/nina-ai-dev/nina-core;version=v0.0.0-20261230201442-9fc792026986;sha256sum=87938752d03ebe14354407e6436695b04c4446d71688d5d3bbb2625a76b65b20 \
     gomod://github.com/remyoudompheng/bigfft;version=v0.0.0-20230129092748-24d4a6f8daec;sha256sum=9be16c32c384d55d0f7bd7b03f1ff1e9a4e4b91b000f0aa87a567a01b9b82398 \
     gomod://github.com/skip2/go-qrcode;version=v0.0.0-20200617195104-da1b6568686e;sha256sum=3fc1c4d11c79001d1cc2df0de87493b324b9af141cc59ae8c212612dd2c90e90 \
     gomod://github.com/sky-valley/pi;version=v1.6.32;sha256sum=a50a15bcb5ca76840e206cefd50cfb2753d766b1f8c7250c8c322fe630613206 \
