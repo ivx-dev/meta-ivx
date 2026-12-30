@@ -4,7 +4,7 @@ and libyaml. Its Bazel build is the host build: that output is linked against an
 for x86-64 only."
 require ivx-hmi-source.inc
 # Goes up when the packages change and the source does not.
-PR = "r13"
+PR = "r14"
 
 SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply file://70-ivx-respeaker.rules"
 
@@ -29,9 +29,7 @@ PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
 # market: a person installs, updates and removes plugins in Settings (ivx-hmi market/README.md). Off as it stands. It needs the update module
 # ivx-bundle with mender-artifact on the target.
 PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
-# The plugins come from the ground station's depot, by the car's own way to it. A fleet without one can name a signed listing's server here, an
-# https address, for /etc/ivx/marketplace.json; it counts until a depot has answered. Empty: no such file.
-IVX_MARKET_SERVER ??= ""
+# The plugins come from the ground station's depot, by the car's own way to it: there is no address to name.
 
 do_configure:append() {
     # ivx-audiod's package says that it sets the microphone array (ivx-config-schema 2, below): only with a source that does.
@@ -51,10 +49,6 @@ do_install:append() {
     if [ "${IVX_LOG_FILES}" = 1 ]; then
         echo "THEIA_LOGGER=file:/var/log/ivx/system-ui/system-ui.log${IVX_LOG_LIMIT}" >> ${D}${sysconfdir}/ivx/system-ui.env
     fi
-    if ${@bb.utils.contains('PACKAGECONFIG', 'market', 'true', 'false', d)} && [ -n "${IVX_MARKET_SERVER}" ]; then
-        printf '{"server": "%s"}\n' "${IVX_MARKET_SERVER}" > ${D}${sysconfdir}/ivx/marketplace.json
-        chmod 0644 ${D}${sysconfdir}/ivx/marketplace.json
-    fi
 }
 
 # ivx-persona is the tests' window host, in no image.
@@ -63,11 +57,11 @@ SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
                        ${datadir}/ivx/experience.rules ${libexecdir}/ivx/ivx-plugins"
-CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env ${sysconfdir}/ivx/marketplace.json"
+CONFFILES:ivx-system-ui = "${sysconfdir}/ivx/system-ui.env"
 # qtimageformats: the cards' grounds are WebP pictures
 RDEPENDS:ivx-system-ui = "agl-compositor ivx-font-roboto-flex ivx-audiod qtwayland qtdeclarative-qmlplugins qtimageformats-plugins"
 SYSTEMD_SERVICE:ivx-system-ui = "ivx-system-ui.service"
-FILES:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', '${libexecdir}/ivx/ivx-plugind ${datadir}/ivx/INTERFACE ${sysconfdir}/ivx/marketplace.json \
+FILES:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', '${libexecdir}/ivx/ivx-plugind ${datadir}/ivx/INTERFACE \
                           ${systemd_system_unitdir}/ivx-plugind.socket ${systemd_system_unitdir}/ivx-plugind@.service \
                           ${systemd_system_unitdir}/ivx-plugind-look.timer ${systemd_system_unitdir}/ivx-plugind-look@.service', '', d)}"
 RDEPENDS:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', 'ca-certificates', '', d)}"
