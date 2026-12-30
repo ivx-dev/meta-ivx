@@ -1,3 +1,27 @@
-# Her core hears whether it is day or night, and nothing else of the vehicle here.
+# What her core reads of the vehicle: whether it is day or night, and what her world reads of the car (nina-narratives, the car's readings).
+# Each signal by its whole path, to read alone; she sets nothing here. Not among them, on purpose: Vehicle.Driver and who sits where.
 group:nina
 read:Vehicle.Cabin.Infotainment.HMI.DayNightMode
+read:Vehicle.ADAS.ABS.IsEngaged
+read:Vehicle.ADAS.EBA.IsEngaged
+read:Vehicle.ADAS.ESC.IsEngaged
+read:Vehicle.Body.Lights.DirectionIndicator.Left.IsSignaling
+read:Vehicle.Body.Lights.DirectionIndicator.Right.IsSignaling
+read:Vehicle.Body.Raindetection.Intensity
+read:Vehicle.Body.Windshield.Front.Wiping.Mode
+read:Vehicle.Body.Windshield.Front.Wiping.System.IsWiping
+read:Vehicle.Cabin.Door.Row1.DriverSide.Window.IsOpen
+read:Vehicle.Cabin.Door.Row1.PassengerSide.Window.IsOpen
+read:Vehicle.Cabin.Door.Row2.DriverSide.Window.IsOpen
+read:Vehicle.Cabin.Door.Row2.PassengerSide.Window.IsOpen
+read:Vehicle.Cabin.HVAC.AmbientAirTemperature
+read:Vehicle.Cabin.HVAC.IsAirConditioningActive
+read:Vehicle.Cabin.HVAC.IsFrontDefrosterActive
+read:Vehicle.Cabin.HVAC.IsRecirculationActive
+read:Vehicle.Cabin.HVAC.Station.Row1.Driver.FanSpeed
+read:Vehicle.Cabin.HVAC.Station.Row1.Passenger.FanSpeed
+read:Vehicle.Cabin.HVAC.Station.Row2.Driver.FanSpeed
+read:Vehicle.Cabin.HVAC.Station.Row2.Passenger.FanSpeed
+read:Vehicle.Exterior.AirTemperature
+read:Vehicle.Exterior.Humidity
+read:Vehicle.IsMoving
