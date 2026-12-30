@@ -139,3 +139,6 @@ FILES:${PN} += "${nonarch_libdir}/theia/tree.d/nina.json ${nonarch_libdir}/tmpfi
 RDEPENDS:${PN} = "ivx-nina-view nina-car-rules nina-wake ca-certificates pipewire pipewire-tools"
 RRECOMMENDS:${PN} += "nina-wake-models"
 RPROVIDES:${PN} += "ivx-nina-base (= ${NINA_CAR})"
+# What a board's nina.env may say to her core: 1, -barge-margin and -array-state (nina-car 05f044b or later). An older core
+# ends at a flag it does not know, and she is dead: the configuration package that says them asks for this.
+RPROVIDES:${PN} += "nina-mic-args (= 1)"

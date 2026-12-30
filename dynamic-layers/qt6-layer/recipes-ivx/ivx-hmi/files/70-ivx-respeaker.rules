@@ -1,0 +1,3 @@
+# The ReSpeaker 4 Mic Array (USB 2886:0018) to ivx-audiod's user alone: it sets the array's values (respeaker.env in
+# /etc/ivx/target.d) by the device's vendor requests; nobody else may change them. A board without the array has nothing here.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2886", ATTR{idProduct}=="0018", OWNER="pipewire", MODE="0600"

@@ -4,7 +4,7 @@ APPLY = pathlib.Path(__file__).resolve().parents[2] / "dynamic-layers/qt6-layer/
 SHELL = sys.argv[1:] or ["sh"]
 wrong = 0
 
-def case(what, settings=None, zone=None, before="UTC", mark=None, audio=None, aa=None, nina=None, args=(), rc=0, after="UTC", marked=None, manifest=None):
+def case(what, settings=None, zone=None, before="UTC", mark=None, audio=None, aa=None, nina=None, resp=None, plugged=False, said=None, args=(), rc=0, after="UTC", marked=None, manifest=None):
     global wrong
     with tempfile.TemporaryDirectory() as t:
         r = pathlib.Path(t)
@@ -19,10 +19,15 @@ def case(what, settings=None, zone=None, before="UTC", mark=None, audio=None, aa
         if audio is not None: f = r / "etc/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf"; f.parent.mkdir(parents=True); f.write_text(audio)
         if nina is not None: (d / "nina.env").write_text(nina)
         if aa is not None: (d / "android-auto.env").write_text(aa)
+        if resp is not None: (d / "respeaker.env").write_text(resp)
+        if plugged: # the array plugged in, its node not ivx-audiod's user's (the folder's own user's)
+            u = r / "sys/bus/usb/devices/1-1.2"; u.mkdir(parents=True)
+            for k, v in (("idVendor", "2886"), ("idProduct", "0018"), ("busnum", "1"), ("devnum", "3")): (u / k).write_text(v + "\n")
+            n = r / "dev/bus/usb/001/003"; n.parent.mkdir(parents=True); n.write_text("")
         for _ in range(1 if args else 2):       # a second time changes nothing
             p = subprocess.run([*SHELL, str(APPLY), *args], env={**os.environ, "IVX_TARGET_ROOT": t}, capture_output=True, text=True)
             is_ = os.readlink(r / "etc/localtime").partition("/zoneinfo/")[2]; m = (r / "var/lib/ivx/target-zone").exists()
-            ok = p.returncode == rc and is_ == after and (marked is None or m == marked) and not list(r.glob("etc/*.new"))
+            ok = p.returncode == rc and is_ == after and (marked is None or m == marked) and not list(r.glob("etc/*.new")) and (said is None or said in p.stderr)
             wrong += not ok
         print("PASS" if ok else "WRONG", what, "" if ok else (p.returncode, is_, m, p.stderr))
 
@@ -48,6 +53,18 @@ case("Nina's file has another flag: a no", ["nina"], nina="NINA_MIC_ARGS=-audio 
 case("Nina's file names a file and no part of hers: a no", ["nina"], nina="NINA_MIC_ARGS=-audio /tmp/x.yaml\n", rc=1)
 case("Nina's file is of the earlier way, with which she would be deaf: a no", ["nina"], nina="NINA_MIC_ARGS=-mic-source a -mic-ref 1\n", rc=1)
 case("Nina's file says something else: a no", ["nina"], nina="NINA_MIC_ARGS=-audio pipewire\nLD_PRELOAD=/tmp/x\n", rc=1)
+NINA_PI = "# why\nNINA_MIC_ARGS=-audio respeaker -mic-floor -43 -barge-margin 0.5 -array-state /run/ivx/respeaker.json\n"
+case("Nina's file with her levels for the array", ["nina"], nina=NINA_PI)
+case("Nina's levels with a state elsewhere: a no", ["nina"], nina=NINA_PI.replace("/run/ivx/respeaker.json", "/tmp/held.json"), rc=1)
+case("Nina's levels without a state: a no", ["nina"], nina="NINA_MIC_ARGS=-audio respeaker -mic-floor -43\n", rc=1)
+RESP = "# why\nAGCONOFF=0\nAGCGAIN=4\n"
+case("the array's file", ["respeaker"], resp=RESP)
+case("the array plugged in, not ivx-audiod's yet: said, at the next start, and not a no", ["respeaker"], resp=RESP, plugged=True, said="not ivx-audiod's yet")
+case("the array plugged in: --check does not ask udev", ["respeaker"], resp=RESP, plugged=True, args=["--check"])
+case("the array's gain alone: a no", ["respeaker"], resp="AGCGAIN=4\n", rc=1)
+case("the array's own gain on: a no", ["respeaker"], resp=RESP.replace("AGCONOFF=0", "AGCONOFF=1"), rc=1)
+case("the array's gain twice: a no", ["respeaker"], resp=RESP + "AGCGAIN=8\n", rc=1)
+case("the array's file says something else: a no", ["respeaker"], resp=RESP + "ECHOONOFF=0\n", rc=1)
 # The board's firmware: its file, before and after. A second run changes nothing (case runs twice).
 PI = "# a Pi's\ndtoverlay=vc4-kms-v3d-pi4,cma-256\ndtparam=audio=on\nmax_framebuffers=2\n"; MENDED = PI.replace("dtparam=audio", "dtoverlay=\ndtparam=audio")
 ON = "# why\nHEADPHONE_SOCKET=on\n"

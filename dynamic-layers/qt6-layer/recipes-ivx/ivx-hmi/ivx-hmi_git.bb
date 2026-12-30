@@ -4,9 +4,9 @@ and libyaml. Its Bazel build is the host build: that output is linked against an
 for x86-64 only."
 require ivx-hmi-source.inc
 # Goes up when the packages change and the source does not.
-PR = "r12"
+PR = "r13"
 
-SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply"
+SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply file://70-ivx-respeaker.rules"
 
 inherit qt6-cmake pkgconfig systemd python3native ivx-plugin-interface
 IVX_INTERFACE_FILE = "${S}/plugins/INTERFACE"
@@ -34,6 +34,8 @@ PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
 IVX_MARKET_SERVER ??= "https://raw.githubusercontent.com/ivx-dev/ivx-plugins/main/market"
 
 do_configure:append() {
+    # ivx-audiod's package says that it sets the microphone array (ivx-config-schema 2, below): only with a source that does.
+    [ -f ${S}/audio/Respeaker.h ] || bbfatal "this ivx-hmi knows no microphone array: ivx-config-schema 2 would not be true"
     grep -q 'IVX_AGL_PROTOCOLS_FOUND:INTERNAL=1' ${B}/CMakeCache.txt || \
         bbfatal "agl-compositor's protocols were not found: the System UI would have no agl_shell client"
 }
@@ -42,6 +44,8 @@ do_install:append() {
     install -d ${D}${systemd_system_unitdir} ${D}${sysconfdir}/ivx
     install -m0644 ${UNPACKDIR}/ivx-system-ui.service ${UNPACKDIR}/ivx-audiod.service ${UNPACKDIR}/ivx-target.service ${D}${systemd_system_unitdir}/
     install -D -m0755 ${UNPACKDIR}/ivx-target-apply ${D}${libexecdir}/ivx/ivx-target-apply
+    # the array to ivx-audiod's user: in its package, as a configuration package may write only target.d and WirePlumber's file
+    install -D -m0644 ${UNPACKDIR}/70-ivx-respeaker.rules ${D}${nonarch_base_libdir}/udev/rules.d/70-ivx-respeaker.rules
     install -m0644 ${UNPACKDIR}/system-ui.env ${D}${sysconfdir}/ivx/system-ui.env
     # Its log and IVI Core's in a file of their own; the folder is theia-rig's.
     if [ "${IVX_LOG_FILES}" = 1 ]; then
@@ -70,9 +74,11 @@ RDEPENDS:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', 'ca-c
 SYSTEMD_SERVICE:ivx-system-ui += "${@bb.utils.contains('PACKAGECONFIG', 'market', 'ivx-plugind.socket ivx-plugind-look.timer', '', d)}"
 
 FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.service \
-                    ${libexecdir}/ivx/ivx-target-apply ${systemd_system_unitdir}/ivx-target.service"
+                    ${libexecdir}/ivx/ivx-target-apply ${systemd_system_unitdir}/ivx-target.service \
+                    ${nonarch_base_libdir}/udev/rules.d/70-ivx-respeaker.rules"
 # What ivx-config-TARGET (class ivx-config) may ask of the software: the form of the configuration that ivx-target-apply reads.
-RPROVIDES:ivx-audiod += "ivx-config-schema (= 1)"
+# 2: the setting respeaker (the array's file; an ivx-audiod that sets the array, ivx-hmi e3f6460 or later, and its rule). 1 stays.
+RPROVIDES:ivx-audiod += "ivx-config-schema (= 1) ivx-config-schema (= 2)"
 RDEPENDS:ivx-audiod = "pipewire wireplumber-config-ivx-aud"
 SYSTEMD_SERVICE:ivx-audiod = "ivx-audiod.service ivx-target.service"
 

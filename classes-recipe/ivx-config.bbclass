@@ -26,6 +26,9 @@ IVX_CONFIG_AUDIO = "${@ivx_config_file(d, 'audio.conf')}"
 IVX_CONFIG_ANDROID_AUTO = "${@ivx_config_file(d, 'android-auto.env')}"
 IVX_CONFIG_NINA = "${@ivx_config_file(d, 'nina.env')}"
 IVX_CONFIG_BOARD = "${@ivx_config_file(d, d.getVar('IVX_CONFIG_TARGET') + '.conf')}"
+# The ReSpeaker array's values, which ivx-audiod sets (an ivx-audiod of 30 December 2026 or later; the rule that gives it the
+# array is its own package's). An earlier ivx-target-apply knows no setting `respeaker`: RDEPENDS below.
+IVX_CONFIG_RESPEAKER = "${@ivx_config_file(d, 'respeaker.env')}"
 def ivx_config_file(d, name):
     return name if os.path.exists("%s/%s/%s" % (d.getVar("IVX_PLATFORM_CONFIG"), d.getVar("IVX_CONFIG_TARGET"), name)) else ""
 python () {
@@ -36,14 +39,16 @@ python () {
         raise bb.parse.SkipRecipe("no " + folder)
     for name in ["platform.json"] + os.listdir(folder):
         bb.parse.mark_dependency(d, os.path.join(folder, name))
-    for one in ("AUDIO", "ANDROID_AUTO", "NINA", "BOARD"):
+    for one in ("AUDIO", "ANDROID_AUTO", "NINA", "BOARD", "RESPEAKER"):
         name = d.getVar("IVX_CONFIG_" + one)
         if name:
             d.appendVar("SRC_URI", " file://" + name)
 }
 RPROVIDES:${PN} += "ivx-config"
 RCONFLICTS:${PN} += "ivx-config"
-RDEPENDS:${PN} += "ivx-config-schema (= 1)"
+# A package with the array's files asks for the software that knows them: an ivx-target-apply that takes `respeaker` (schema 2)
+# and a nina-car-core that knows the flags of her levels for it (nina-mic-args); an older one is not laid with it.
+RDEPENDS:${PN} += "${@'ivx-config-schema (= 2) nina-mic-args (= 1)' if d.getVar('IVX_CONFIG_RESPEAKER') else 'ivx-config-schema (= 1)'}"
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
 FILES:${PN} = "${sysconfdir}/ivx/target.d ${sysconfdir}/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf"
@@ -70,6 +75,10 @@ do_install() {
     if [ -n "${IVX_CONFIG_BOARD}" ]; then
         install -m 0644 ${UNPACKDIR}/${IVX_CONFIG_BOARD} ${D}${sysconfdir}/ivx/target.d/${IVX_CONFIG_TARGET}.conf
         set="${set:+$set, }\"board\""
+    fi
+    if [ -n "${IVX_CONFIG_RESPEAKER}" ]; then
+        install -m 0644 ${UNPACKDIR}/${IVX_CONFIG_RESPEAKER} ${D}${sysconfdir}/ivx/target.d/respeaker.env
+        set="${set:+$set, }\"respeaker\""
     fi
     [ -n "$set" ] || bbfatal "it sets nothing"
     printf '{\n  "schema": 1,\n  "target": "%s",\n  "device_type": "%s",\n  "settings": [%s]\n}\n' "${IVX_CONFIG_TARGET}" "${IVX_CONFIG_DEVICE}" "$set" > ${D}${sysconfdir}/ivx/target.d/target.json

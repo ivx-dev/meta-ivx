@@ -10,6 +10,7 @@ MARK=$R/var/lib/ivx/target-zone          # the zone that was set here, and by no
 AUDIO=$R/etc/wireplumber/wireplumber.conf.d/70-ivx-target-audio.conf
 AA=$D/android-auto.env                   # read by Android Auto's bridge when it starts; here only looked at
 NINA=$D/nina.env                        # the same, by Nina's core
+RESPEAKER=$D/respeaker.env              # the ReSpeaker array's values, which ivx-audiod sets; its rule (ivx-audiod's package) gives it the array
 # What the board's firmware is to do at its next start, by name. The file has the name of the board it is made for, as target.json says it: aarch64-pi4-IVX.conf
 target=$(tr -d ' \t\r\n' < "$D/target.json" 2>/dev/null | sed -n 's/^{.*"target":"\([A-Za-z0-9_-]*\)".*}$/\1/p')
 BOARD=$D/${target:-none}.conf
@@ -69,6 +70,24 @@ bluetooth() {
     else say "bluetooth: not set yet, it is tried again at the next start"; fi
 }
 
+# The array's rule does nothing for an array that is plugged in already, until udev is asked: it reads its rules anew, and is
+# asked about that one device alone, when its node is not ivx-audiod's user's yet. Nothing else is triggered. At a start
+# this runs before ivx-audiod (ivx-target.service, Before=); an ivx-audiod already running whose open was refused tries
+# again by itself (2 s, doubling, at most a minute). "change": owner and mode set as by a plug, no plug told to others.
+USB=$R/sys/bus/usb/devices
+owned() {
+    for dev in "$USB"/*; do
+        [ "$(cat "$dev/idVendor" 2>/dev/null)" = 2886 ] && [ "$(cat "$dev/idProduct" 2>/dev/null)" = 0018 ] || continue
+        node=$(printf '%s/dev/bus/usb/%03d/%03d' "$R" "$(cat "$dev/busnum")" "$(cat "$dev/devnum")")
+        [ "$(stat -c %U "$node" 2>/dev/null)" = pipewire ] && return 0
+        [ -z "$R" ] && command -v udevadm >/dev/null 2>&1 || return 1 # in a folder instead of a car: never the machine's own udev
+        udevadm control --reload && udevadm trigger --action=change "${dev#$R}" && udevadm settle --timeout=5 || return 1
+        [ "$(stat -c %U "$node" 2>/dev/null)" = pipewire ]
+        return
+    done
+    return 0 # no array plugged in: its rule is there for when it is
+}
+
 check=
 case ${1:-} in --check) check=1 ;; "") ;; *) say "it knows only --check"; exit 2 ;; esac
 bad=0
@@ -92,7 +111,13 @@ for one in $named; do
     android-auto)
         [ -s "$AA" ] && ! grep -qvE '^#|^$|^IVX_AA_(DECODER|CONVERT|VIDEO|MARGINS)=[^ ]+$' "$AA" || { say "Android Auto's file is not there, or says other things than its four"; bad=1; } ;;
     nina)
-        [ -s "$NINA" ] && ! grep -qvE '^#|^$|^NINA_MIC_ARGS=-audio (respeaker|pipewire)$' "$NINA" || { say "Nina's file is not there, or says other things than her microphone"; bad=1; } ;;
+        [ -s "$NINA" ] && ! grep -qvE '^#|^$|^NINA_MIC_ARGS=-audio (respeaker|pipewire)( -mic-floor -[0-9]+(\.[0-9]+)? -barge-margin [0-9]+(\.[0-9]+)? -array-state /run/ivx/respeaker\.json)?$' "$NINA" ||
+            { say "Nina's file is not there, or says other things than her microphone"; bad=1; } ;;
+    respeaker) # its gain off, and a gain: both, once each; with AGCGAIN alone the array's own gain would stay on under her board's levels
+        [ -s "$RESPEAKER" ] && ! grep -qvE '^#|^$|^AGCONOFF=0$|^AGCGAIN=[0-9]+(\.[0-9]+)?$' "$RESPEAKER" &&
+            [ "$(grep -c '^AGCONOFF=' "$RESPEAKER")" = 1 ] && [ "$(grep -c '^AGCGAIN=' "$RESPEAKER")" = 1 ] ||
+            { say "the array's file is not there, or says other things than its gain off and a gain"; bad=1; }
+        [ -n "$check" ] || owned || say "the array is not ivx-audiod's yet: it is at the next start" ;;
     board)
         if [ -s "$BOARD" ] && ! grep -qvE '^#|^$|^(HEADPHONE_SOCKET|BLUETOOTH)=on$' "$BOARD"; then
             ! grep -qx 'HEADPHONE_SOCKET=on' "$BOARD" || socket || { say "the headphone socket is not set in the firmware's file"; bad=1; }
