@@ -4,7 +4,7 @@ and libyaml. Its Bazel build is the host build: that output is linked against an
 for x86-64 only."
 require ivx-hmi-source.inc
 # Goes up when the packages change and the source does not.
-PR = "r21"
+PR = "r22"
 
 SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply file://70-ivx-respeaker.rules"
 
