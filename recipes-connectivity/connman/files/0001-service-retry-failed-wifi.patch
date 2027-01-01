@@ -1,0 +1,136 @@
+From: IVX
+Subject: [PATCH] service: try a saved Wi-Fi network again after a failure
+
+A Wi-Fi service in the state "failure" is skipped by auto connect until
+somebody connects it by hand, or the network is gone from a scan. A car
+whose access point refuses once, at the start, is offline until then.
+
+A saved one with AutoConnect is tried again after 30 s, then after twice as
+long each time, up to 5 min; with a wrong key after 5 min. One that was
+disconnected by hand is left alone. It goes by auto connect, so that it does
+not take the place of another network in use, and another saved network in
+reach is tried at once.
+
+Upstream-Status: Pending
+Signed-off-by: IVX
+---
+--- a/src/service.c
++++ b/src/service.c
+@@ -39,6 +39,14 @@
+ 
+ #include "connman.h"
+ 
++/*
++ * A Wi-Fi service that is saved and has failed is tried again by itself:
++ * first after so many seconds, then after twice as many, up to the most.
++ * With a wrong key it is the most from the start.
++ */
++#define RETRY_FAILED_FIRST	30
++#define RETRY_FAILED_MOST	300
++
+ #define CONNECT_TIMEOUT		120
+ 
+ #define VPN_AUTOCONNECT_TIMEOUT_DEFAULT 1
+@@ -192,6 +200,8 @@
+ 	char *phase2;
+ 	DBusMessage *pending;
+ 	guint timeout;
++	guint retry_timeout;
++	unsigned int retry_seconds;
+ 	struct connman_stats stats;
+ 	struct connman_stats stats_roaming;
+ 	GHashTable *counter_table;
+@@ -8026,6 +8036,11 @@
+ 
+ 	reply_pending(service, ENOENT);
+ 
++	if (service->retry_timeout) {
++		g_source_remove(service->retry_timeout);
++		service->retry_timeout = 0;
++	}
++
+ 	if (service->nameservers_timeout) {
+ 		g_source_remove(service->nameservers_timeout);
+ 		dns_changed(service);
+@@ -9231,6 +9246,63 @@
+ 	return dbus_message_get_sender(service->pending);
+ }
+ 
++static void retry_failed_stop(struct connman_service *service)
++{
++	if (service->retry_timeout > 0) {
++		g_source_remove(service->retry_timeout);
++		service->retry_timeout = 0;
++	}
++}
++
++static gboolean retry_failed(gpointer user_data)
++{
++	struct connman_service *service = user_data;
++
++	service->retry_timeout = 0;
++
++	/* One that somebody has disconnected by hand is left alone. */
++	if (service->state != CONNMAN_SERVICE_STATE_FAILURE ||
++			!service->favorite || !service->autoconnect ||
++			service->ignore)
++		return G_SOURCE_REMOVE;
++
++	connman_info("A saved Wi-Fi network has failed, it is tried again");
++
++	/*
++	 * It is idle again, no more. Whether it is connected is up to auto
++	 * connect, which leaves it if another one of its type is in use.
++	 */
++	__connman_service_clear_error(service);
++	/* The state alone is not enough: a wrong key that is still noted is not tried. */
++	clear_error(service);
++	__connman_service_auto_connect(CONNMAN_SERVICE_CONNECT_REASON_AUTO);
++
++	return G_SOURCE_REMOVE;
++}
++
++static void retry_failed_later(struct connman_service *service)
++{
++	if (service->type != CONNMAN_SERVICE_TYPE_WIFI ||
++			!service->favorite || !service->autoconnect)
++		return;
++
++	retry_failed_stop(service);
++
++	if (service->error == CONNMAN_SERVICE_ERROR_INVALID_KEY)
++		service->retry_seconds = RETRY_FAILED_MOST;
++	else if (service->retry_seconds == 0)
++		service->retry_seconds = RETRY_FAILED_FIRST;
++
++	service->retry_timeout = g_timeout_add_seconds(service->retry_seconds,
++						retry_failed, service);
++
++	service->retry_seconds = MIN(2 * service->retry_seconds,
++						RETRY_FAILED_MOST);
++
++	/* Another saved one in reach does not wait for this one. */
++	__connman_service_auto_connect(CONNMAN_SERVICE_CONNECT_REASON_AUTO);
++}
++
+ static int service_indicate_state(struct connman_service *service)
+ {
+ 	enum connman_service_state old_state, new_state;
+@@ -9317,6 +9389,8 @@
+ 
+ 	case CONNMAN_SERVICE_STATE_READY:
+ 		clear_error(service);
++		retry_failed_stop(service);
++		service->retry_seconds = 0;
+ 
+ 		if (service->new_service &&
+ 				__connman_stats_service_register(service) == 0) {
+@@ -9411,6 +9485,8 @@
+ 		break;
+ 
+ 	case CONNMAN_SERVICE_STATE_FAILURE:
++		retry_failed_later(service);
++
+ 		if (service->connect_reason == CONNMAN_SERVICE_CONNECT_REASON_USER ||
+ 			service->connect_reason == CONNMAN_SERVICE_CONNECT_REASON_NATIVE) {
+ 			result = connman_agent_report_error(service,

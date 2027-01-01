@@ -1,0 +1,15 @@
+# The ways out of a car that has more than one.
+# AlwaysConnectedTechnologies: both are connected. Without it connman tries no other as soon as one is connected: a cable that was ready first, even one
+# without a gateway, kept the Wi-Fi from ever being tried, and the car was offline until its next start (the Pi, 31 December 2026).
+# PreferredTechnologies: Wi-Fi has the default route. connman checks whether a way reaches the internet only for the one that has it, so a cable without a
+# gateway would keep it. The ground station is in the cable's own subnet or in the VPN: its way does not hang on the default route.
+# A modem (cellular) has to be given its place in both lines when a car gets one.
+PR = "r1"
+# After do_install as a whole: AGL's own append lays the file, and it comes after ours.
+do_install[postfuncs] += "ivx_ways_out"
+ivx_ways_out() {
+    conf=${D}${sysconfdir}/connman/main.conf
+    [ "$(grep -c '^\[General\]$' $conf)" = 1 ] && ! grep -qE '^(PreferredTechnologies|AlwaysConnectedTechnologies)' $conf || bbfatal "connman's main.conf is not as expected"
+    sed -i '/^\[General\]$/a PreferredTechnologies=wifi,ethernet\nAlwaysConnectedTechnologies=ethernet,wifi' $conf
+    [ "$(grep -cxE 'PreferredTechnologies=wifi,ethernet|AlwaysConnectedTechnologies=ethernet,wifi' $conf)" = 2 ] || bbfatal "the ways out are not in connman's main.conf"
+}
