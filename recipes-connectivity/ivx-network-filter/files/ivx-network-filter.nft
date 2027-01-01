@@ -1,0 +1,35 @@
+# Who may speak to this unit over a network, and on which port. Loaded as a whole or not at all, before the network is up.
+# Only what comes in is looked at. A table of our own: tailscale's and everybody else's stay as they are, and no packet that one of those drops
+# comes in by this one. TIPC is no IP and is not seen here. Everything else that listens (the Databroker, DoIP, the music player) is for the unit itself.
+table inet ivx_network_filter
+delete table inet ivx_network_filter
+table inet ivx_network_filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        iifname "lo" accept
+        # Nobody in a shared network moves this unit's routes. First, since one that names a running connection counts as related to it.
+        icmp type redirect drop
+        icmpv6 type nd-redirect drop
+        ct state established,related accept
+        ct state invalid drop
+
+        # A network does not work without these. Of ICMP the kernel itself limits what it answers. IGMP: an access point that asks who wants mDNS and
+        # gets no answer stops passing it on after some minutes.
+        meta l4proto { icmp, ipv6-icmp, igmp } accept
+        udp sport 67 udp dport 68 accept comment "DHCP's answers"
+        udp sport 547 udp dport 546 accept comment "DHCPv6's answers"
+
+        # The unit's name in its own network (mDNS), and the VPN's packets, which are encrypted and known by their keys.
+        iifname { "eth0", "wlan0" } udp dport 5353 accept comment "mDNS"
+        udp dport 41641 accept comment "the VPN"
+
+        # The ground station comes by the VPN alone.
+        iifname "tailscale0" tcp dport { 22, 7700, 7710, 7711 } accept comment "the ground station"
+
+        # Cable and Wi-Fi: ssh. Who may do what there is in the keys (/etc/ssh/ivx-keys).
+        iifname { "eth0", "wlan0" } tcp dport 22 accept comment "ssh"
+
+        counter comment "not let in"
+    }
+}

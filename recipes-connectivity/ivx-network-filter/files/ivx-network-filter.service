@@ -1,0 +1,15 @@
+[Unit]
+Description=IVX: who may speak to this unit over a network
+# Before the first interface has an address. Not stopped when the unit goes down: it would stand open for that time.
+DefaultDependencies=no
+After=systemd-modules-load.service local-fs.target
+Before=network-pre.target sysinit.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /usr/share/ivx/ivx-network-filter.nft
+
+[Install]
+WantedBy=sysinit.target
