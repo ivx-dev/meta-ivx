@@ -363,7 +363,7 @@ CONTROLS = [
     ('[ -z "$iat" ] || [ "$iat" -le "$now" ] || now=$iat', ":", wrong_clock),
     ('        cp -p "$work/token" "$OWN/former/.new"', '        : > "$OWN/former/.new"', removed),
     ('    if ! cmp -s "$OWN/ca.pem" "$CA_AT"; then', "    if false; then", first_start),
-    ('if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then umount "$CA_AT"; fi', ":", removed),
+    ('umount "$CA_AT" || return 1', ":", removed),
     ('    mv "$OWN" "$OWN.removed"\n', "", removed),
     ('[ -f "$former" ] && verifies "$former" "$FORMER_PUB" && [ "$(said "$former")" = "$current" ]', '[ -f "$former" ]', removed_after_changes),
     ('elif [ -s "$FORMER_KEY" ]; then', "elif false; then", removed_after_changes),
@@ -593,6 +593,19 @@ if [ "$3" = -verify ]; then exit 1; fi
         self.assertTrue(u.own.exists())
         tool.unlink()
         self.assertEqual(u.run("--remove"), 0)
+
+    def test_unmount_failure(self):
+        u = Unit(self.folder())
+        self.assertEqual(u.run(), 0)
+        u.token("later", ("read:Vehicle.Speed",), key=u.own / "jwt.key")
+        before = u.contents()
+        play = u.at / "bin/play"
+        play.write_text(PLAY.replace("umount) ", "umount) exit 1 ;; unused) "))
+        self.assertNotEqual(u.run("--remove"), 0)
+        self.assertTrue(u.contents() == before, "failed removal changed active tokens")
+        play.write_text(PLAY)
+        self.assertEqual(u.run("--remove"), 0)
+        self.assertTrue(u.verifies("later", u.kuksa / "jwt.key.pub"))
 
     def test_cases(self):
         for case in CASES:

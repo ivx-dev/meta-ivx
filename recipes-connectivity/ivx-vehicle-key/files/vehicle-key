@@ -97,10 +97,11 @@ verifies() {
 }
 claims() { cut -d. -f2 "$1" | unb64; }
 said() { claims "$1" | jq -cS '{sub, aud, scope}'; }
-# The content of stdin in place of the file $1, whole or not at all; its owner, group and mode stay.
+# Replace $1 from stdin, preserving the metadata of the snapshot $2.
+# During rollback the expected content of $1 is the replacement $3.
 put() {
-    rm -f "$NEW" && cp -p "$work/token" "$NEW" && cat > "$NEW" && sync "$NEW" &&
-        cmp -s "$work/token" "$1" && mv -T "$NEW" "$1" && sync "$TOKENS"
+    rm -f "$NEW" && cp -p "$2" "$NEW" && cat > "$NEW" && sync "$NEW" &&
+        cmp -s "${3:-$2}" "$1" && mv -T "$NEW" "$1" && sync "$TOKENS"
 }
 # Sign the verified snapshot with key $1 at time $2.
 sign() {
@@ -213,6 +214,22 @@ ca_over() {
     fi
 }
 
+# The package stays installed on a failed removal. Keep its credentials
+# usable even when the last step (unmounting the CA) fails.
+publish_former() {
+    for dest in "$work/back"/*.token; do
+        [ -f "$dest" ] || continue
+        name=${dest##*/}
+        put "$TOKENS/$name" "$work/current/$name" < "$dest" || return 1
+        back=$((back + 1))
+    done
+    if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then
+        umount "$CA_AT" || return 1
+        uncovered=1
+    fi
+    mv "$OWN" "$OWN.removed"
+}
+
 rm -rf "$OWN.removed"
 if [ "${1:-}" = --remove ]; then
     rm -rf "$OWN.new"
@@ -243,15 +260,19 @@ if [ "${1:-}" = --remove ]; then
         verifies "$dest" "$FORMER_PUB" && [ "$(said "$dest")" = "$current" ] || exit 1
         mv "$work/token" "$work/current/$name"
     done
-    for dest in "$work/back"/*.token; do
-        [ -f "$dest" ] || continue
-        name=${dest##*/}
-        mv "$work/current/$name" "$work/token"
-        put "$TOKENS/$name" < "$dest"
-        back=$((back + 1))
-    done
-    if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then umount "$CA_AT"; fi
-    mv "$OWN" "$OWN.removed"
+    uncovered=
+    if ! publish_former; then
+        for dest in "$work/back"/*.token; do
+            [ -f "$dest" ] || continue
+            name=${dest##*/}
+            if cmp -s "$dest" "$TOKENS/$name"; then
+                # shellcheck disable=SC2094 # the snapshot supplies metadata and bytes, and is read twice
+                put "$TOKENS/$name" "$work/current/$name" "$dest" < "$work/current/$name"
+            fi
+        done
+        if [ -n "$uncovered" ]; then ca_over; fi
+        exit 1
+    fi
     sync "${OWN%/*}"
     rm -rf "$OWN.removed"
     sync
@@ -279,7 +300,7 @@ for t in "$TOKENS"/*.token; do
         sync "$OWN/former/.new"
         mv "$OWN/former/.new" "$OWN/former/$name"
         sync "$OWN/former" "$OWN"
-        if sign "$OWN/jwt.key" "$at" > "$work/signed" && put "$t" < "$work/signed"; then anew=$((anew + 1)); else
+        if sign "$OWN/jwt.key" "$at" > "$work/signed" && put "$t" "$work/token" < "$work/signed"; then anew=$((anew + 1)); else
             echo "token ${name%.token}: could not be signed"
             failed=$((failed + 1))
         fi
