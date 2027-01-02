@@ -4,9 +4,9 @@ and libyaml. Its Bazel build is the host build: that output is linked against an
 for x86-64 only."
 require ivx-hmi-source.inc
 # Goes up when the packages change and the source does not.
-PR = "r48"
+PR = "r49"
 
-SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply file://70-ivx-respeaker.rules"
+SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply file://70-ivx-respeaker.rules file://audio-capture.env"
 
 inherit qt6-cmake pkgconfig systemd python3native ivx-plugin-interface ivx-notices
 IVX_NOTICE_FILES = "maybe:${S}/plugins/licenses/nlohmann-json.txt"
@@ -49,6 +49,10 @@ do_install:append() {
     # the array to ivx-audiod's user: in its package, as a configuration package may write only target.d and WirePlumber's file
     install -D -m0644 ${UNPACKDIR}/70-ivx-respeaker.rules ${D}${nonarch_base_libdir}/udev/rules.d/70-ivx-respeaker.rules
     install -m0644 ${UNPACKDIR}/system-ui.env ${D}${sysconfdir}/ivx/system-ui.env
+    # ivx-audio-capture: the hook is ivx-hmi's own two files
+    install -D -m0644 ${S}/audiod/wireplumber/hold-capture.lua ${D}${datadir}/wireplumber/scripts/ivx/hold-capture.lua
+    install -D -m0644 ${S}/audiod/wireplumber/70-ivx-capture.conf ${D}${sysconfdir}/wireplumber/wireplumber.conf.d/70-ivx-capture.conf
+    install -D -m0644 ${UNPACKDIR}/audio-capture.env ${D}${datadir}/ivx/audio-capture.env
     # Its log and IVI Core's in a file of their own; the folder is theia-rig's.
     if [ "${IVX_LOG_FILES}" = 1 ]; then
         echo "THEIA_LOGGER=file:/var/log/ivx/system-ui/system-ui.log${IVX_LOG_LIMIT}" >> ${D}${sysconfdir}/ivx/system-ui.env
@@ -56,7 +60,7 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ${@bb.utils.contains('PACKAGECONFIG', 'dials', 'ivx-dials', '', d)} ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-feeds ivx-plugin-narration ivx-plugin-timers ivx-plugin-routines ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-persona"
+PACKAGES = "${PN}-dbg ${@bb.utils.contains('PACKAGECONFIG', 'dials', 'ivx-dials', '', d)} ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-feeds ivx-plugin-narration ivx-plugin-timers ivx-plugin-routines ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-audio-capture ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 # The supervisor starts it as the user dials when the first dial is plugged in, with the groups that this user has: dialout is the serial ports'.
@@ -89,6 +93,8 @@ FILES:ivx-audiod = "${bindir}/ivx-audiod ${systemd_system_unitdir}/ivx-audiod.se
 # 2: the setting respeaker (the array's file; an ivx-audiod that sets the array, ivx-hmi e3f6460 or later, and its rule). 1 stays.
 RPROVIDES:ivx-audiod += "ivx-config-schema (= 1) ivx-config-schema (= 2)"
 RDEPENDS:ivx-audiod = "pipewire wireplumber-config-ivx-aud"
+# Its unit reads ivx-audio-capture's switch (the package ivx-audio-capture, above).
+RPROVIDES:ivx-audiod += "ivx-audio-capture-service (= 1)"
 SYSTEMD_SERVICE:ivx-audiod = "ivx-audiod.service ivx-target.service"
 
 # A plugin of the image: its folder (plugin.yaml, view, Nina's part) and its process, of one
@@ -142,6 +148,16 @@ SUMMARY:ivx-plugin-screen = "Nina's word for what stands on the screen"
 FILES:ivx-plugin-screen = "${datadir}/ivx/plugins/screen"
 RDEPENDS:ivx-plugin-screen = "ivx-system-ui nina-car-core"
 INSANE_SKIP:${PN}-dbg += "libdir"
+
+# Who may hear the cabin's microphone (ivx-hmi audiod/README.md), off in every image: a bundle brings this one package. It switches all three on at
+# once, and none without the others: the session manager's hook in WirePlumber's folder, and the one file that both programs read their switch from
+# (ivx-audiod.service, and nina-car-core's file of Theia's tree). Without it all three are as before. Should only part of them have started anew, the
+# safe side is deaf: a hook holds every recorder until ivx-audiod grants it, ivx-audiod grants nothing without the hook, and her core, switched, hears
+# only with a grant.
+SUMMARY:ivx-audio-capture = "ivx-audiod decides who hears the microphone: Nina does not listen during a call"
+FILES:ivx-audio-capture = "${datadir}/wireplumber/scripts/ivx/hold-capture.lua ${sysconfdir}/wireplumber/wireplumber.conf.d/70-ivx-capture.conf \
+                           ${datadir}/ivx/audio-capture.env"
+RDEPENDS:ivx-audio-capture = "ivx-audiod nina-car-core wireplumber-config-ivx-aud ivx-audio-capture-service (= 1) ivx-audio-capture-core (= 1)"
 
 FILES:ivx-persona = "${bindir}/ivx-persona"
 

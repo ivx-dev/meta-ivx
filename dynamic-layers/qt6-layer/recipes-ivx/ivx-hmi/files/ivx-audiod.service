@@ -11,10 +11,14 @@ User=pipewire
 Environment=LANG=C.utf8
 # The socket applications get lets nobody change another one's stream (61-ivx-access.conf).
 Environment=PIPEWIRE_REMOTE=pipewire-0-manager
+# The switch for who may hear the microphone, there only with the package ivx-audio-capture; the folder is where its mute is kept.
+Environment=IVX_AUDIOD_CAPTURE=
+EnvironmentFile=-/usr/share/ivx/audio-capture.env
+StateDirectory=ivx-audiod
 RuntimeDirectory=ivx
 # Kept over a restart, not over a stop: a marker there says that a call was muted, and the next one keeps it so (audiod/README.md).
 RuntimeDirectoryPreserve=restart
-ExecStart=/usr/bin/ivx-audiod
+ExecStart=/usr/bin/ivx-audiod $IVX_AUDIOD_CAPTURE
 Restart=always
 RestartSec=1
 
