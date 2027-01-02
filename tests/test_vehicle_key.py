@@ -526,6 +526,30 @@ case $me in"""))
         self.assertEqual(u.run("--remove"), 0)
         self.assertTrue(u.verifies("later", u.kuksa / "jwt.key.pub"))
 
+    def test_consumers_wait_for_success(self):
+        recipe = next(FILES.parent.glob("*.bb")).read_text()
+        service = (FILES / "ivx-vehicle-key.service").read_text()
+        self.assertIn("RemainAfterExit=yes", service)
+        self.assertIn("Restart=on-failure", service)
+        for name in ("kuksa-databroker", "theia-supervisor", "ivx-flexgw-sim"):
+            with self.subTest(name=name):
+                line = next((line for line in recipe.splitlines() if f"/{name}.service.d/" in line), "")
+                self.assertTrue(line, name)
+                source = line.split("${S}/")[1].split()[0]
+                self.assertIn("file://" + source, recipe)
+                drop = (FILES / source).read_text()
+                self.assertIn("Wants=ivx-vehicle-key.service", drop)
+                self.assertIn("After=ivx-vehicle-key.service", drop)
+                self.assertIn("ExecStartPre=/usr/bin/systemctl is-active --quiet ivx-vehicle-key.service", drop)
+
+    def test_broker_equals_arguments(self):
+        args = ["--tls-cert=old", "--tls-private-key=old", "--jwt-public-key=old", "--address=localhost"]
+        result = sh("sh", SCRIPT, "--broker", "printf", "%s\\n", *args,
+                    env=dict(os.environ, CREDENTIALS_DIRECTORY="/credentials")).decode()
+        self.assertEqual(result.splitlines(), ["--tls-cert=/credentials/server.pem",
+                         "--tls-private-key=/credentials/server.key", "--jwt-public-key=/credentials/jwt.key.pub",
+                         "--address=localhost"])
+
     def test_cases(self):
         for case in CASES:
             with self.subTest(case.__name__):

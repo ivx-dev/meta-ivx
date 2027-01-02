@@ -3,7 +3,7 @@ DESCRIPTION = "At its first start a unit makes a key pair that signs the tokens 
 The tokens that it has are signed anew. With the package gone, all is as it was."
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
-SRC_URI = "file://vehicle-key file://ivx-vehicle-key.service file://ivx-vehicle-key.conf"
+SRC_URI = "file://vehicle-key file://ivx-vehicle-key.service file://ivx-vehicle-key.conf file://ivx-vehicle-client.conf"
 S = "${UNPACKDIR}"
 inherit allarch systemd
 SYSTEMD_SERVICE:${PN} = "ivx-vehicle-key.service"
@@ -13,6 +13,8 @@ do_install() {
     install -D -m 0755 ${S}/vehicle-key ${D}${libexecdir}/ivx/vehicle-key
     install -D -m 0644 ${S}/ivx-vehicle-key.service ${D}${systemd_system_unitdir}/ivx-vehicle-key.service
     install -D -m 0644 ${S}/ivx-vehicle-key.conf ${D}${systemd_system_unitdir}/kuksa-databroker.service.d/ivx-vehicle-key.conf
+    install -D -m 0644 ${S}/ivx-vehicle-client.conf ${D}${systemd_system_unitdir}/theia-supervisor.service.d/ivx-vehicle-key.conf
+    install -D -m 0644 ${S}/ivx-vehicle-client.conf ${D}${systemd_system_unitdir}/ivx-flexgw-sim.service.d/ivx-vehicle-key.conf
 }
 FILES:${PN} = "${libexecdir}/ivx/vehicle-key ${systemd_system_unitdir}"
 RDEPENDS:${PN} = "openssl-bin jq coreutils diffutils util-linux-flock util-linux-mount util-linux-umount"

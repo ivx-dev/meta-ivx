@@ -23,6 +23,9 @@ if [ "${1:-}" = --broker ]; then
         [ -z "$next" ] || a=$own/$next
         next=
         case "$a" in
+            --tls-cert=*) a=--tls-cert=$own/server.pem ;;
+            --tls-private-key=*) a=--tls-private-key=$own/server.key ;;
+            --jwt-public-key=*) a=--jwt-public-key=$own/jwt.key.pub ;;
             --tls-cert) next=server.pem ;;
             --tls-private-key) next=server.key ;;
             --jwt-public-key) next=jwt.key.pub ;;
