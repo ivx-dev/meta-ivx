@@ -27,5 +27,7 @@ do_install() {
     tar -C ${S}/domains --exclude=./ontology -cf - . | tar -C $to/domains --no-same-owner --no-same-permissions -xf -
     install -m 0644 ${UNPACKDIR}/narratives/ontology/port/her.rows $to/domains/ontology/port/
     install -m 0644 ${UNPACKDIR}/narratives/ontology/fields/car-readings.yaml $to/domains/ontology/fields/
+    # The car's contracts come with her rules: what her core may tell them (nina-car core/carcore/faults). Without this one no fault is told.
+    [ -f $to/domains/contracts/car_faults.yaml ] || bbfatal "her rules have no contract of the car's faults"
 }
 FILES:${PN} = "${datadir}/nina"
