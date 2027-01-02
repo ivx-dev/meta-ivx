@@ -99,7 +99,7 @@ sign() {
     payload=$(b64 < "$work/claims")
     [ -n "$header" ] && [ -n "$payload" ] || return 1
     body=$header.$payload
-    signature=$(printf %s "$body" | openssl dgst -sha256 -sign "$1" | b64)
+    signature=$(printf %s "$body" | openssl dgst -sha256 -sign "$1" 2>/dev/null | b64)
     [ -n "$signature" ] || return 1
     printf %s "$body.$signature"
 }

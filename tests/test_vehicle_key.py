@@ -550,6 +550,21 @@ case $me in"""))
                          "--tls-private-key=/credentials/server.key", "--jwt-public-key=/credentials/jwt.key.pub",
                          "--address=localhost"])
 
+    def test_signing_diagnostics(self):
+        u = Unit(self.folder())
+        play = u.at / "bin/play"
+        play.write_text(PLAY.replace("openssl) ", """openssl)
+if [ "$3" = -sign ]; then
+    echo private-diagnostic >&2
+    exit 1
+fi
+"""))
+        self.assertNotEqual(u.run(), 0)
+        self.assertNotIn("private-diagnostic", u.said)
+        self.assertIn("could not be signed", u.said)
+        for name in CLAIMS:
+            self.assertTrue(u.verifies(name, u.kuksa / "jwt.key.pub"))
+
     def test_cases(self):
         for case in CASES:
             with self.subTest(case.__name__):
