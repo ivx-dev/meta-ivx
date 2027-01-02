@@ -458,6 +458,22 @@ fi
         is_own(u)
         self.assertIn("--no-block try-restart kuksa-databroker.service", u.log())
 
+    def test_late_keys_start_the_tree_anew_once(self):
+        u = Unit(self.folder())
+        play = u.at / "bin/play"
+        anew = "--no-block try-restart theia-supervisor.service"
+        self.assertEqual(u.run(), 0)
+        self.assertNotIn(anew, u.log())  # nothing came late: what started after it has the new tokens
+        u = Unit(self.folder())
+        play = u.at / "bin/play"
+        play.write_text(PLAY.replace("mount) [", "mount) exit 1 ;; unused) ["))
+        self.assertNotEqual(u.run(), 0)
+        play.write_text(PLAY)
+        self.assertEqual(u.run(), 0)
+        self.assertEqual(u.log().count(anew), 1)
+        self.assertEqual(u.run(), 0)
+        self.assertEqual(u.log().count(anew), 1)
+
     def test_unverified_clock(self):
         u = Unit(self.folder())
         u.token("other", ("read:Vehicle.Speed",), key=pair(u.at / "other"), iat=5_000_000_000)
@@ -540,7 +556,8 @@ case $me in"""))
                 drop = (FILES / source).read_text()
                 self.assertIn("Wants=ivx-vehicle-key.service", drop)
                 self.assertIn("After=ivx-vehicle-key.service", drop)
-                self.assertIn("ExecStartPre=/usr/bin/systemctl is-active --quiet ivx-vehicle-key.service", drop)
+                # the tree carries the screen: it starts without the keys too
+                (self.assertNotIn if name == "theia-supervisor" else self.assertIn)("ExecStartPre=", drop)
 
     def test_broker_equals_arguments(self):
         args = ["--tls-cert=old", "--tls-private-key=old", "--jwt-public-key=old", "--address=localhost"]
@@ -619,20 +636,28 @@ if [ "$3" = -verify ]; then exit 1; fi
         self.assertEqual(u.run("--remove"), 0)
         is_former(u, before)
 
+    def beside(self, jobs):
+        """Each job in a folder of its own, several at once: they wait for openssl and the disk."""
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(min(8, 2 * (os.cpu_count() or 1))) as pool:
+            running = [(name, pool.submit(job)) for name, job in jobs]
+        for name, job in running:
+            with self.subTest(name):
+                job.result()
+
     def test_cases(self):
-        for case in CASES:
-            with self.subTest(case.__name__):
-                case(self.folder(), SCRIPT)
+        self.beside([(case.__name__, lambda case=case, at=self.folder(): case(at, SCRIPT)) for case in CASES])
 
     def test_controls_go_red(self):
         text = SCRIPT.read_text()
-        for old, new, case in CONTROLS:
-            with self.subTest(old.strip()):
-                self.assertEqual(text.count(old), 1, "the rule is not in the script as the control has it")
-                broken = Path(self.folder()) / "vehicle-key"
-                broken.write_text(text.replace(old, new))
-                with self.assertRaises((AssertionError, subprocess.CalledProcessError, FileNotFoundError, ValueError)):
-                    case(self.folder(), broken)
+
+        def red(old, new, case, at, broken):
+            self.assertEqual(text.count(old), 1, "the rule is not in the script as the control has it")
+            (Path(broken) / "vehicle-key").write_text(text.replace(old, new))
+            with self.assertRaises((AssertionError, subprocess.CalledProcessError, FileNotFoundError, ValueError)):
+                case(at, Path(broken) / "vehicle-key")
+
+        self.beside([(old.strip(), lambda c=(old, new, case, self.folder(), self.folder()): red(*c)) for old, new, case in CONTROLS])
 
     @unittest.skipUnless(os.environ.get("IVX_DATABROKER"), "IVX_DATABROKER is not set")
     def test_the_databroker_itself(self):

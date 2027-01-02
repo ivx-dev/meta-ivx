@@ -49,6 +49,17 @@ mkdir -p "$ROOT/run"
 exec 8>"$ROOT/run/ivx-vehicle-key.lock"
 flock 8
 
+# Theia's supervisor starts whether this succeeded or not: a car without its keys is unread, one without its supervisor is dark.
+# What it started before a later success has the tokens that were: it is started anew then, once.
+FAILED=$ROOT/run/ivx-vehicle-key.failed
+work=
+ended() {
+    code=$?
+    [ -z "$work" ] || rm -rf "$work" "$NEW"
+    [ "$code" = 0 ] || [ "${1:-}" = --remove ] || : > "$FAILED"
+}
+trap 'ended "${1:-}"' EXIT
+
 # Only the service account may change the directory entries or their contents.
 uid=$(id -u)
 trusted() {
@@ -66,7 +77,6 @@ for f in "$TOKENS"/*.token "$FORMER_PUB" "$FORMER_KEY" "$CA_AT" "$OWN"/*.key "$O
     fi
 done
 work=$(mktemp -d)
-trap 'rm -rf "$work" "$NEW"' EXIT
 
 b64() { openssl base64 -A | tr '+/' '-_' | tr -d =; }
 unb64() {
@@ -326,4 +336,8 @@ if [ -n "$made" ]; then
 fi
 # One that failed for want of its keys is started now that they are there.
 ! systemctl is-failed --quiet kuksa-databroker.service || systemctl --no-block restart kuksa-databroker.service
+if [ -f "$FAILED" ]; then
+    systemctl --no-block try-restart theia-supervisor.service
+    rm -f "$FAILED"
+fi
 echo "vehicle-key: ${made:+keys made, }$anew tokens signed anew, $kept as they were, $left not verified"
