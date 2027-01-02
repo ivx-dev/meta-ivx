@@ -32,5 +32,10 @@ python populate_packages:prepend () {
     now = ivx_rising(was, ivx_commits(d)) if "+git" in was else was
     if "+git" in was and now == was:
         bb.fatal("ivx-rising: no place for the number of commits in the version %s" % was)
+    # A package that asks for just this version of another one of the recipe (EXTENDPKGV) asks for the one that it gets.
+    for p in (d.getVar("PACKAGES") or "").split():
+        asks = d.getVar("RDEPENDS:" + p) or ""
+        if now != was and was in asks:
+            d.setVar("RDEPENDS:" + p, asks.replace(was, now))
     d.setVar("PKGV", now)
 }
