@@ -67,3 +67,11 @@ Two patches on AGL's compositor (`recipes-graphics/wayland/`): the event
 floating window really is, and a crash fix (the compositor died with any client
 it had launched). `agl-shell-check` tests the event on a target; it is in no
 image.
+
+## Our offer
+
+For at least three years after a release, we give anyone the complete
+corresponding source of its GPL, LGPL and MPL components, at no more than the
+cost of giving it. Open an [issue](https://github.com/ivx-dev/ivx/issues) with
+the release's name and the package's name. A unit has the same text in
+`/usr/share/licenses/SOURCE-OFFER`.
