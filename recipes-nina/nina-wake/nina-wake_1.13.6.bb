@@ -3,12 +3,17 @@ DESCRIPTION = "The ONNX runtime and sherpa-onnx, as its release for Go carries t
 wake word and the one of her second listener (kws: her name in a sentence). Without the runtime or the three Nina has no microphone and says so \
 (nina-car core/carcore/wake.go)."
 HOMEPAGE = "https://github.com/ivx-dev/nina-car"
-LICENSE = "MIT & Apache-2.0 & CC-BY-NC-SA-4.0"
-PR = "r2"
-LICENSE:${PN} = "MIT & Apache-2.0"
+# sherpa-onnx's library, as released, has espeak-ng (GPL-3.0-or-later) linked in for its speech synthesis, which Nina does
+# not use; also OpenFst and the Kaldi parts (Apache-2.0), Eigen (MPL-2.0), fastcluster (BSD-2-Clause): files/NOTICE.sherpa-onnx.
+LICENSE = "MIT & Apache-2.0 & BSD-2-Clause & MPL-2.0 & GPL-3.0-or-later & CC-BY-NC-SA-4.0"
+PR = "r3"
+LICENSE:${PN} = "MIT & Apache-2.0 & BSD-2-Clause & MPL-2.0 & GPL-3.0-or-later"
 LICENSE:${PN}-models = "CC-BY-NC-SA-4.0 & Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302 file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 SRC_URI = "https://proxy.golang.org/github.com/k2-fsa/sherpa-onnx-go-linux/@v/v${PV}.zip;downloadfilename=sherpa-onnx-go-linux-${PV}.zip"
+SRC_URI += "file://NOTICE.sherpa-onnx"
+IVX_NOTICE_FILES = "${UNPACKDIR}/NOTICE.sherpa-onnx ${COMMON_LICENSE_DIR}/GPL-3.0-or-later ${COMMON_LICENSE_DIR}/MPL-2.0"
+inherit ivx-notices
 SRC_URI[sha256sum] = "a497ec1dd312ed7696775c2fe5c86e3d2e987d3b83f24cb954fcc9f37d680f50"
 S = "${UNPACKDIR}/github.com/k2-fsa/sherpa-onnx-go-linux@v${PV}"
 

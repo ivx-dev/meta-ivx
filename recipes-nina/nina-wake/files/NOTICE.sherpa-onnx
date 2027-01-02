@@ -1,0 +1,38 @@
+What is in nina-wake and nina-wake-models, besides sherpa-onnx itself (Apache-2.0).
+
+libsherpa-onnx-c-api.so is the one of sherpa-onnx's release for Go, unchanged. Linked into it, by its own symbols:
+
+  espeak-ng          GPL-3.0-or-later   https://github.com/espeak-ng/espeak-ng
+  piper-phonemize    MIT                https://github.com/rhasspy/piper-phonemize
+  OpenFst            Apache-2.0         https://www.openfst.org
+  kaldifst, kaldi-decoder, kaldi-native-fbank, simple-sentencepiece
+                     Apache-2.0         https://github.com/k2-fsa, https://github.com/csukuangfj
+  Eigen              MPL-2.0            https://gitlab.com/libeigen/eigen
+  fastcluster        BSD-2-Clause       https://github.com/fastcluster/fastcluster
+  JSON for Modern C++  MIT              https://github.com/nlohmann/json
+
+The list is what was found in the library, not sherpa-onnx's own word: it may lack a part.
+
+libonnxruntime.so is ONNX Runtime, MIT, Copyright (c) Microsoft Corporation, https://github.com/microsoft/onnxruntime
+(its ThirdPartyNotices.txt names what is in it):
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The models of nina-wake-models (there only where the building machine has them):
+
+  melspectrogram.onnx, embedding_model.onnx   openWakeWord's, CC BY-NC-SA 4.0 (not for commercial use)
+                     https://github.com/dscripka/openWakeWord, https://creativecommons.org/licenses/by-nc-sa/4.0/
+  nina.onnx          Nina's wake word, trained with those: CC BY-NC-SA 4.0 on the strict reading
+  kws/               sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01, https://github.com/pkufool/keyword-spotting-models;
+                     the terms of the model are not clear: it was trained on GigaSpeech, whose audio is for non-commercial use
