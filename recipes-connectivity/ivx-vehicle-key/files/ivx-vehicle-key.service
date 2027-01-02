@@ -8,6 +8,9 @@ Before=kuksa-databroker.service theia-supervisor.service ivx-flexgw-sim.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/ivx/vehicle-key
+# A step that failed (a full disk) is tried again: without its keys the Databroker does not start, and the car would be unread until the next start.
+Restart=on-failure
+RestartSec=30
 
 [Install]
 WantedBy=multi-user.target

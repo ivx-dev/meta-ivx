@@ -182,5 +182,7 @@ sync
 ca_over
 # A Databroker that runs reads its keys anew; one that has not started yet waits for this unit. Never waited for here: it is ordered after.
 [ -z "$made" ] || systemctl --no-block try-restart kuksa-databroker.service || true
+# One that failed for want of its keys is started now that they are there.
+! systemctl is-failed --quiet kuksa-databroker.service || systemctl --no-block restart kuksa-databroker.service || true
 echo "vehicle-key: ${made:+keys made, }$anew tokens signed anew, $kept as they were, $left not verified"
 [ "$failed" = 0 ]

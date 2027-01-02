@@ -27,7 +27,7 @@ case $me in
 openssl) if [ -e "$PLAY_AT/short" ] && [ "$1" = genrsa ]; then PATH=${PATH#*:} exec openssl genrsa -out "$3" 2048; else PATH=${PATH#*:} exec openssl "$@"; fi ;;
 mount) [ "$1" = --bind ] && /bin/cp -p "$3" "$3.under" && /bin/cat "$2" > "$3" && echo "mount $3" >> "$PLAY_AT/log" ;;
 umount) /bin/mv "$1.under" "$1" && echo "umount $1" >> "$PLAY_AT/log" ;;
-systemctl) echo "$*" >> "$PLAY_AT/log" ;;
+systemctl) if [ "$1" = is-failed ]; then [ -e "$PLAY_AT/broker-failed" ]; else echo "$*" >> "$PLAY_AT/log"; fi ;;
 *) PATH=${PATH#*:} exec $me "$@" ;;
 esac
 """
@@ -163,6 +163,16 @@ def first_start(at, script):
     for when in ("1000000", "4000000000"):
         sh("openssl", "verify", "-attime", when, "-CAfile", u.own / "ca.pem", u.own / "server.pem")
     assert not list(u.root.rglob("ca.key")), "the CA's private key is kept"
+
+
+def broker_had_failed(at, script):
+    """A Databroker that failed for want of its keys is started once they are there; one that did not is left alone."""
+    u = Unit(at, script)
+    assert u.run() == 0, u.said
+    assert "--no-block restart kuksa-databroker.service" not in u.log(), u.log()
+    (u.at / "broker-failed").write_text("")
+    assert u.run() == 0, u.said
+    assert "--no-block restart kuksa-databroker.service" in u.log(), u.log()
 
 
 def second_start(at, script):
@@ -355,10 +365,12 @@ CONTROLS = [
     ('elif [ -s "$FORMER_KEY" ]; then', "elif false; then", removed_after_changes),
     ('date="-startdate 19700101000000Z -enddate 99991231235959Z"', 'date="-days 30"', first_start),
     ('[ -z "$made" ] || systemctl', "true || systemctl", first_start),
+    ('! systemctl is-failed --quiet kuksa-databroker.service ||', "true ||", broker_had_failed),
+    ('! systemctl is-failed --quiet kuksa-databroker.service ||', "", broker_had_failed),
     ('-extensions ext_server ', '', first_start),
     ('--jwt-public-key) next=jwt.key.pub ;;', "", broker_arguments),
 ]
-CASES = [first_start, second_start, cut_at_each_step, a_step_fails, stranger, wrong_clock, removed, removed_after_changes, removed_without_former_key,
+CASES = [first_start, broker_had_failed, second_start, cut_at_each_step, a_step_fails, stranger, wrong_clock, removed, removed_after_changes, removed_without_former_key,
          cut_removal, another_units, broker_arguments]
 
 
