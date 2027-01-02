@@ -143,3 +143,7 @@ RPROVIDES:${PN} += "ivx-nina-base (= ${NINA_CAR})"
 # What a board's nina.env may say to her core: 1, -barge-margin and -array-state (nina-car 05f044b or later). An older core
 # ends at a flag it does not know, and she is dead: the configuration package that says them asks for this.
 RPROVIDES:${PN} += "nina-mic-args (= 1)"
+# The highest form of a plugin's nina/ that her core reads (nina-car core/carcore/port, Form): a package of a plugin whose
+# tools.yaml is of form 4 or later asks for `nina-plugin-form >= 4` (classes-recipe/ivx-plugin-interface.bbclass, and the
+# plugins' packaging/package.sh), so that a car whose Nina is older refuses it before anything is changed.
+RPROVIDES:${PN} += "nina-plugin-form (= 4)"
