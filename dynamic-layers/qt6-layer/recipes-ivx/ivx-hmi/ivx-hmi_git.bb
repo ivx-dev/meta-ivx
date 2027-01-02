@@ -29,6 +29,9 @@ PACKAGECONFIG[screen] = "-DIVX_SCREEN=ON,-DIVX_SCREEN=OFF"
 # market: a person installs, updates and removes plugins in Settings (ivx-hmi market/README.md). Off as it stands. It needs the update module
 # ivx-bundle with mender-artifact on the target.
 PACKAGECONFIG[market] = "-DIVX_MARKET=ON,-DIVX_MARKET=OFF"
+# dials: the car's two dials, boards on USB (ivx-hmi dials/usb/README.md, "In the image"), package ivx-dials. Never with the emulator's stand-in, which has
+# the same address. What reads them and the System UI are of one build: an older reader sends no time, and the System UI then drops all its moves.
+PACKAGECONFIG[dials] = "-DIVX_DIALS_USB=ON,-DIVX_DIALS_USB=OFF"
 # The plugins come from the ground station's depot, by the car's own way to it: there is no address to name.
 
 do_configure:append() {
@@ -52,8 +55,18 @@ do_install:append() {
 }
 
 # ivx-persona is the tests' window host, in no image.
-PACKAGES = "${PN}-dbg ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-feeds ivx-plugin-narration ivx-plugin-timers ivx-plugin-routines ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-persona"
+PACKAGES = "${PN}-dbg ${@bb.utils.contains('PACKAGECONFIG', 'dials', 'ivx-dials', '', d)} ivx-system-ui ivx-audiod ivx-plugin-web-radio ivx-plugin-feeds ivx-plugin-narration ivx-plugin-timers ivx-plugin-routines ivx-plugin-settings ivx-plugin-videos ivx-plugin-agenda ivx-plugin-screen ivx-persona"
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
+
+# The supervisor starts it as the user dials when the first dial is plugged in, with the groups that this user has: dialout is the serial ports'.
+inherit useradd
+USERADD_PACKAGES = "${@bb.utils.contains('PACKAGECONFIG', 'dials', 'ivx-dials', '', d)}"
+USERADD_PARAM:ivx-dials = "--system --home-dir /nonexistent --no-create-home --shell /sbin/nologin --groups dialout --user-group dials"
+SUMMARY:ivx-dials = "The car's two dials on USB: what reads them, for Theia's supervisor"
+FILES:ivx-dials = "${libexecdir}/ivx/dials-usb ${nonarch_base_libdir}/udev/rules.d/70-ivx-dials.rules ${nonarch_libdir}/udev/rules.d/70-ivx-dials.rules \
+                   ${nonarch_libdir}/theia/tree.d/dials.json ${nonarch_libdir}/tmpfiles.d/dials.conf"
+RDEPENDS:ivx-dials = "ivx-system-ui (= ${EXTENDPKGV})"
+RCONFLICTS:ivx-dials = "ivx-dials-standin"
 
 FILES:ivx-system-ui = "${bindir}/ivx-system-ui ${sysconfdir}/ivx/system-ui.env ${systemd_system_unitdir}/ivx-system-ui.service \
                        ${datadir}/ivx/experience.rules ${libexecdir}/ivx/ivx-plugins"
