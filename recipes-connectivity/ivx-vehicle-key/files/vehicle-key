@@ -76,13 +76,24 @@ unb64() {
 }
 # Does the public half $2 verify the token in $1?
 verifies() {
-    text=$(cat "$1") || return 1
+    [ -f "$2" ] || return 1
+    text=$(cat "$1") || exit 1
     case "$text" in *.*.*.*|*[!A-Za-z0-9._-]*) return 1 ;; *.*.*) ;; *) return 1 ;; esac
-    printf %s "${text##*.}" | unb64 > "$work/sig" 2>/dev/null || return 1
-    printf %s "${text%.*}" | openssl dgst -sha256 -verify "$2" -signature "$work/sig" >/dev/null 2>&1 || return 1
-    claims "$1" | jq -se --arg sub "${name%.token}" '
+    printf %s "${text##*.}" | unb64 > "$work/sig" 2>/dev/null || exit 1
+    [ -s "$work/sig" ] || return 1
+    # A verification error must abort the run, especially on removal.
+    # Only a completed check with a negative verdict means another signer.
+    if ! verdict=$(printf %s "${text%.*}" | openssl dgst -sha256 -verify "$2" -signature "$work/sig" 2>/dev/null); then
+        case "$verdict" in "Verification "[Ff]ailure) ;; *) exit 1 ;; esac
+        return 1
+    fi
+    claims "$1" > "$work/payload" || exit 1
+    jq -se --arg sub "${name%.token}" '
         length == 1 and (.[0] | .sub == $sub and .aud == ["kuksa.val"] and
-        (.scope | type == "string" and length > 0))' >/dev/null 2>&1
+        (.scope | type == "string" and length > 0))' "$work/payload" >/dev/null 2>&1 || {
+        [ "$?" = 1 ] || exit 1
+        return 1
+    }
 }
 claims() { cut -d. -f2 "$1" | unb64; }
 said() { claims "$1" | jq -cS '{sub, aud, scope}'; }

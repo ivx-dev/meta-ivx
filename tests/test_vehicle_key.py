@@ -565,6 +565,35 @@ fi
         for name in CLAIMS:
             self.assertTrue(u.verifies(name, u.kuksa / "jwt.key.pub"))
 
+    def test_verifier_error(self):
+        for removal in (False, True):
+            with self.subTest(removal=removal):
+                u = Unit(self.folder())
+                if removal:
+                    self.assertEqual(u.run(), 0)
+                play = u.at / "bin/play"
+                play.write_text(PLAY.replace("openssl) ", """openssl)
+if [ "$3" = -verify ]; then exit 1; fi
+"""))
+                args = ["--remove"] if removal else []
+                self.assertNotEqual(u.run(*args), 0)
+                self.assertTrue(u.own.exists())
+                play.write_text(PLAY)
+                self.assertEqual(u.run(*args), 0)
+                for name in CLAIMS:
+                    self.assertTrue(u.verifies(name, (u.kuksa if removal else u.own) / "jwt.key.pub"))
+
+    def test_claim_reader_failure(self):
+        u = Unit(self.folder())
+        self.assertEqual(u.run(), 0)
+        tool = u.at / "bin/jq"
+        tool.write_text("#!/bin/sh\nexit 2\n")
+        tool.chmod(0o755)
+        self.assertNotEqual(u.run("--remove"), 0)
+        self.assertTrue(u.own.exists())
+        tool.unlink()
+        self.assertEqual(u.run("--remove"), 0)
+
     def test_cases(self):
         for case in CASES:
             with self.subTest(case.__name__):
