@@ -1,0 +1,30 @@
+#!/bin/sh
+# ivx-panel-turn: before the compositor starts. A panel of 400 x 1280 stands upright by nature (a 7.9-inch one on HDMI): its picture is turned to
+# 1280 x 400 and fills it. The touch goes with it: the compositor turns a touch by its output's own turn. Any other screen stays as weston.ini has it.
+# Which way: PANEL_TURN=90 or 270, in the board's configuration (/etc/ivx/target.d/TARGET.conf), else in /etc/ivx/panel.conf.
+# PANEL=HDMI-A-1 in /etc/ivx/panel.conf: the panel is on that connector, whatever it says of itself (one that does not name its size).
+# What it makes is /run/ivx-panel/weston.ini, which the compositor's unit sees in the place of /etc/xdg/weston/weston.ini; no file, no change.
+set -eu
+R=${IVX_PANEL_ROOT:-}; ini=$R/etc/xdg/weston/weston.ini out=$R/run/ivx-panel
+rm -f "$out/weston.ini"
+said() { cat "$@" 2>/dev/null | sed -n "s/^$word=//p" | tail -1; }
+word=PANEL; named=$(said "$R/etc/ivx/panel.conf")
+word=PANEL_TURN; turn=$(said "$R/etc/ivx/panel.conf" "$R"/etc/ivx/target.d/*-IVX.conf)
+case $turn in 270) ;; ''|90) turn=90 ;; *) echo "ivx-panel-turn: PANEL_TURN is 90 or 270, not $turn: 90" >&2; turn=90 ;; esac
+# The size that the first line of a screen's own description (EDID) has: "WIDTH HEIGHT".
+size() { od -An -v -tu1 -j54 -N8 "$1" 2>/dev/null | { read -r c d w _ wh h _ hh || exit 0; [ "$c$d" != 00 ] || exit 0; echo "$((w + (wh / 16) * 256)) $((h + (hh / 16) * 256))"; }; }
+for one in "$R"/sys/class/drm/card*-*; do
+    [ "$(cat "$one/status" 2>/dev/null)" = connected ] || continue
+    name=${one##*/}; name=${name#card*-}
+    if [ "$(size "$one/edid")" = "400 1280" ]; then mode=400x1280
+    elif [ "$name" = "$named" ]; then mode="42.00 400 424 464 528 1280 1283 1293 1327 -hsync +vsync"      # CVT, 60 Hz
+    else continue; fi
+    mkdir -p "$out"
+    # weston.ini without that connector's own paragraph, and ours after it
+    awk -v name="$name" 'function flush() { if (part != "" && !(part ~ /^\[output\]/ && part ~ ("\nname=" name "\n"))) printf "%s", part; part = "" }
+        /^\[/ { flush() } { part = part $0 "\n" } END { flush() }' "$ini" > "$out/weston.ini.new"
+    printf '\n[output]\nname=%s\nmode=%s\ntransform=rotate-%s\n' "$name" "$mode" "$turn" >> "$out/weston.ini.new"
+    chmod 0644 "$out/weston.ini.new"; mv "$out/weston.ini.new" "$out/weston.ini"
+    echo "ivx-panel-turn: $name is an upright panel: turned by $turn"
+    break
+done

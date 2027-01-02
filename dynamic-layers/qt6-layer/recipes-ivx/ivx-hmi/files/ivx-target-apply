@@ -119,7 +119,7 @@ for one in $named; do
             { say "the array's file is not there, or says other things than its gain off and a gain"; bad=1; }
         [ -n "$check" ] || owned || say "the array is not ivx-audiod's yet: it is at the next start" ;;
     board)
-        if [ -s "$BOARD" ] && ! grep -qvE '^#|^$|^(HEADPHONE_SOCKET|BLUETOOTH)=on$' "$BOARD"; then
+        if [ -s "$BOARD" ] && ! grep -qvE '^#|^$|^(HEADPHONE_SOCKET|BLUETOOTH)=on$|^PANEL_TURN=(90|270)$' "$BOARD"; then
             ! grep -qx 'HEADPHONE_SOCKET=on' "$BOARD" || socket || { say "the headphone socket is not set in the firmware's file"; bad=1; }
             ! grep -qx 'BLUETOOTH=on' "$BOARD" || bluetooth
         else
