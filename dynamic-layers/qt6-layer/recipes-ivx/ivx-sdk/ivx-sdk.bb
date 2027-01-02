@@ -29,6 +29,16 @@ TOOLCHAIN_TARGET_TASK += "qtbase-dev qtdeclarative-dev qtsvg-dev qtshadertools-d
 # systemd recommends modules of the kernel, and they bring the kernel: nothing of a plugin's.
 PACKAGE_EXCLUDE = "kernel-*"
 
+# The sysroot's /lib is a link to usr/lib. CMake makes prefixes of the PATH too, and of a computer's /bin it makes "/": it then finds a package under
+# /lib/cmake, whose own prefix is the sysroot and not its usr, and c-ares (so gRPC) stops for an "include" that is not there. So "/" is no prefix.
+SDK_POSTPROCESS_COMMAND:prepend = "ivx_sdk_usr_alone "
+ivx_sdk_usr_alone() {
+    to=${SDK_OUTPUT}${SDKPATHNATIVE}${prefix_nativesdk}/share/cmake
+    [ -f $to/OEToolchainConfig.cmake ] || bbfatal "the SDK has no $to/OEToolchainConfig.cmake"
+    install -d $to/OEToolchainConfig.cmake.d
+    echo 'list(APPEND CMAKE_IGNORE_PREFIX_PATH "/")' > $to/OEToolchainConfig.cmake.d/ivx-usr-alone.cmake
+}
+
 # It is for everybody: no program of IVX, of Nina or of a plugin, no service of Theia's, and no private key. Only then is it packed.
 SDK_POSTPROCESS_COMMAND:prepend = "ivx_sdk_is_public "
 IVX_SDK_GNUTLS_SELFTEST = "1f1697b4674564f3155dad538ed8953e 5312a2f60e0a7bd51e53920c2fa7c536 55a3bee03ffcc22dfee3d214141da4b9 97b491c6ad5898dfd7d06a956e96996c \
