@@ -60,5 +60,7 @@ python ivx_notices_lay() {
         ours = os.path.join(d.getVar("IVX_NOTICES_DIR"), package)
         if not os.path.isdir(ours) or not os.path.isdir(there) or not any(files for _, _, files in os.walk(there)):
             continue
-        shutil.copytree(ours, there + d.getVar("datadir") + "/licenses/" + package, dirs_exist_ok=True)
+        # rpm takes its files from PKGD and only their list from the split: both have them
+        for root in (there, d.getVar("PKGD")):
+            shutil.copytree(ours, root + d.getVar("datadir") + "/licenses/" + package, dirs_exist_ok=True)
 }
