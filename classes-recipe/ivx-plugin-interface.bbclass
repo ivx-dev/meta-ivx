@@ -64,6 +64,12 @@ def ivx_plugin_version(text, pkgv, pkgr):
     commits = re.search(r"\+git[^+]*\+([0-9a-f_]+)$", pkgv)
     return said[0][1], pkgr + (".g" + commits[1] if commits else "")
 
+def ivx_nina_form(text):
+    """the form a plugin's nina/tools.yaml says it is written in, when it is one that her core must be asked for (4 or later), else None"""
+    import re
+    said = re.search(r"^form: *([0-9]+)", text, re.M)
+    return int(said[1]) if said and int(said[1]) >= 4 else None
+
 def ivx_plugin_rights(plugin, scopes):
     """the rights on the vehicle that a plugin is built with, as one word. scopes: {file name: its text}. Order and '#' comments do not
     count, as the updater reads the lists; a right more or less is another word."""
@@ -118,6 +124,13 @@ python populate_packages:prepend () {
             bb.fatal("%s: its section `system` can not be read, a key to a line, so what it asks of a car can not be said" % manifest)
         for key in keys:
             d.appendVar("RDEPENDS:" + package, " ivx-plugin-key(%s)" % key)
+        # Her part of it, when it is of a form that an older Nina does not read (nina-car-core provides the one that she reads).
+        tools = os.path.join(os.path.dirname(manifest), "nina", "tools.yaml")
+        if os.path.exists(tools):
+            with open(tools) as f:
+                form = ivx_nina_form(f.read())
+            if form:
+                d.appendVar("RDEPENDS:" + package, " nina-plugin-form (>= %d)" % form)
         # Its rights on the vehicle are in ivx-NAME-system, which only a bundle brings. The plugin comes from the depot too: so it asks for just
         # those that it was built with, and a car with others refuses it before anything is changed. What it may set is a package that a car
         # may be without (ivx-NAME-system-set), and is not in the word.

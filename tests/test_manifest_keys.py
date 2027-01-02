@@ -16,6 +16,8 @@ version = scope["ivx_plugin_version"]
 for name in ("ivx_plugin_rights", "ivx_scopes"):
     exec(re.search(r"^def %s.*?(?=^\S)" % name, CLASS.read_text(), re.M | re.S)[0], scope)
 rights, scopes = scope["ivx_plugin_rights"], scope["ivx_scopes"]
+exec(re.search(r"^def ivx_nina_form.*?(?=^\S)", CLASS.read_text(), re.M | re.S)[0], scope)
+form = scope["ivx_nina_form"]
 RISING = CLASS.with_name("ivx-rising.bbclass")
 exec(re.search(r"^def ivx_rising.*?(?=^\S)", RISING.read_text(), re.M | re.S)[0], scope)
 rising = scope["ivx_rising"]
@@ -27,6 +29,14 @@ def reader(inside):
 
 def own(inside):  # ivx-hmi's Plugin.cpp from 2026-12-28: the list in a function of its own, which the store reads too
     return 'QStringList systemKeys() { return {%s}; }\n const auto system = object(root["system"], "system", systemKeys());\n' % inside
+
+
+class NinaForm(unittest.TestCase):
+    def test_a_form_of_4_or_later_is_asked_for_and_an_earlier_one_is_not(self):
+        self.assertEqual(form("form: 4   # of nina/\nstate: {}\n"), 4)
+        self.assertEqual(form("# a note\nform: 5\n"), 5)
+        for older in ("form: 2   # of nina/\n", "form: 3\n", "state: {}\n", "  form: 4\n"):
+            self.assertIsNone(form(older), older)
 
 
 class Rising(unittest.TestCase):
