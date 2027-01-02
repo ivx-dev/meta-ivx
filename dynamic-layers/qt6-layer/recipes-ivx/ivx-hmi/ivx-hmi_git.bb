@@ -8,7 +8,8 @@ PR = "r47"
 
 SRC_URI += "file://ivx-system-ui.service file://system-ui.env file://ivx-audiod.service file://ivx-target.service file://ivx-target-apply file://70-ivx-respeaker.rules"
 
-inherit qt6-cmake pkgconfig systemd python3native ivx-plugin-interface
+inherit qt6-cmake pkgconfig systemd python3native ivx-plugin-interface ivx-notices
+IVX_NOTICE_FILES = "maybe:${S}/plugins/licenses/nlohmann-json.txt"
 IVX_INTERFACE_FILE = "${S}/plugins/INTERFACE"
 
 # agl-compositor: its protocol files. Without them the System UI is built as an ordinary

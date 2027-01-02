@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""The licence notices of a package of the car (classes-recipe/ivx-notices.bbclass).
+
+  ivx-notices files DEST FILE...
+      each licence file FILE, and the NOTICE and THIRD_PARTY files beside it. maybe:FILE: only where it is there (a source
+      that an older commit of it has not).
+  ivx-notices go DEST [--goroot DIR] [--says MODULE=FILE]... < OUTPUT-OF `go list -deps -json PACKAGE...`
+      the licences and notices of every module that is linked into these programs, out of the module cache: nothing is
+      listed by hand. A module without a licence file ends this, unless --says names one for it. The whole module is
+      looked through: C sources that cgo takes in keep their licences in folders of their own.
+"""
+import argparse
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+
+LICENCE = re.compile(r"(LICEN[SC]E|COPYING|UNLICENSE)([._-].*)?", re.I)
+NOTICE = re.compile(r"(NOTICE|PATENTS|COPYRIGHT|THIRD[_-]PARTY[A-Z_-]*)([._-].*)?", re.I)
+SOURCE = (".go", ".c", ".h", ".cc", ".py")
+
+
+def of(name, kind):
+    return kind.fullmatch(name) is not None and not name.lower().endswith(SOURCE)
+
+
+def copy(source, target):
+    """source as target; a file of that name that says something else keeps its own."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    name, n = target.name, 1
+    while target.exists() and target.read_bytes() != pathlib.Path(source).read_bytes():
+        n += 1
+        target = target.with_name(f"{name}.{n}")
+    shutil.copyfile(source, target)
+    target.chmod(0o644)
+
+
+def files(dest, named):
+    for word in named:
+        maybe = word.startswith("maybe:")
+        one = pathlib.Path(word.removeprefix("maybe:"))
+        if maybe and not one.exists():
+            continue
+        if not one.is_file():
+            sys.exit(f"ivx-notices: no such file: {one}")
+        copy(one, dest / one.name)
+        for beside in sorted(one.parent.iterdir()):
+            if beside.is_file() and of(beside.name, NOTICE):
+                copy(beside, dest / beside.name)
+
+
+def packages(text):
+    """the objects of `go list -json`, one after another."""
+    decoder, at = json.JSONDecoder(), 0
+    while True:
+        while at < len(text) and text[at].isspace():
+            at += 1
+        if at == len(text):
+            return
+        one, at = decoder.raw_decode(text, at)
+        yield one
+
+
+def modules(text):
+    """{module's path: (version, folder)} of what is linked, without the program's own module and Go's library."""
+    found = {}
+    for package in packages(text):
+        module = package.get("Module")
+        if package.get("Standard") or not module or module.get("Main"):
+            continue
+        real = module.get("Replace") or module
+        folder = real.get("Dir") or module.get("Dir")
+        if not folder:
+            sys.exit(f"ivx-notices: {module['Path']} is linked and its folder is not known: was it fetched?")
+        found[module["Path"]] = (real.get("Version") or module.get("Version") or "", pathlib.Path(folder))
+    return found
+
+
+def module_notices(folder):
+    for at, folders, names in os.walk(folder):
+        folders[:] = sorted(f for f in folders if f not in ("testdata", ".git"))
+        for name in sorted(names):
+            if of(name, LICENCE) or of(name, NOTICE):
+                yield pathlib.Path(at, name)
+
+
+def go(dest, text, goroot, says):
+    linked = modules(text)
+    if not linked:
+        sys.exit("ivx-notices: no linked module in what go list said")
+    without, listed = [], []
+    for path, (version, folder) in sorted(linked.items()):
+        name = f"{path}@{version}" if version else path
+        found = list(module_notices(folder))
+        for one in found:
+            copy(one, dest / "go" / name / one.relative_to(folder))
+        if not any(of(one.name, LICENCE) for one in found):
+            if path not in says:
+                without.append(name)
+                continue
+            copy(says[path], dest / "go" / name / pathlib.Path(says[path]).name)
+        listed.append(name)
+    if without:
+        sys.exit("ivx-notices: linked, and no licence file in: " + " ".join(without))
+    if goroot:
+        for name in ("LICENSE", "PATENTS"):
+            if pathlib.Path(goroot, name).is_file():
+                copy(pathlib.Path(goroot, name), dest / "go" / "std" / name)
+            elif name == "LICENSE" and "std" in says:
+                copy(says["std"], dest / "go" / "std" / pathlib.Path(says["std"]).name)
+            elif name == "LICENSE":
+                sys.exit(f"ivx-notices: no LICENSE of Go's library in {goroot}, and no --says std=FILE")
+    (dest / "go" / "MODULES.txt").write_text("".join(f"{name}\n" for name in listed))
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("what", choices=("files", "go"))
+    parser.add_argument("dest", type=pathlib.Path)
+    parser.add_argument("files", nargs="*")
+    parser.add_argument("--goroot")
+    parser.add_argument("--says", action="append", default=[])
+    a = parser.parse_args(argv)
+    a.dest.mkdir(parents=True, exist_ok=True)
+    if a.what == "files":
+        files(a.dest, a.files)
+    else:
+        go(a.dest, sys.stdin.read(), a.goroot, dict(one.split("=", 1) for one in a.says))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -8,7 +8,7 @@ SRC_URI = "git://github.com/metis-lang-dev/metis-lang.git;protocol=https;branch=
 SRCREV = "42865afb075bf9dd043899c82e3f6df812c30583"
 PV = "0.1.0+git"
 
-inherit cmake ivx-rising
+inherit cmake ivx-rising ivx-notices
 OECMAKE_SOURCEPATH = "${S}/runtime"
 # The library alone: the tools and tests beside it are the runtime's own.
 OECMAKE_TARGET_COMPILE = "metis_rt"

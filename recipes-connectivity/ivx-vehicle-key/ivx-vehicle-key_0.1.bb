@@ -5,7 +5,7 @@ LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 SRC_URI = "file://vehicle-key file://ivx-vehicle-key.service file://ivx-vehicle-key.conf file://ivx-vehicle-client.conf file://ivx-vehicle-tree.conf"
 S = "${UNPACKDIR}"
-inherit allarch systemd
+inherit allarch systemd ivx-notices
 SYSTEMD_SERVICE:${PN} = "ivx-vehicle-key.service"
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"

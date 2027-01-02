@@ -34,7 +34,12 @@ require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
 
-inherit go-mod go-mod-update-modules pkgconfig useradd ivx-rising
+inherit go-mod go-mod-update-modules pkgconfig useradd ivx-rising ivx-notices
+
+# The notices of every module that is linked into each program, from the module cache as it was built.
+IVX_NOTICES_GO = "${PN}:${GO_IMPORT}/cmd/nina-car-core nina-car-try:${GO_IMPORT}/cmd/nina-car-try nina-car-daynight:${GO_IMPORT}/cmd/nina-car-daynight"
+# Theia's Go module comes out of Theia's own sources, without a licence file, and OE's Go may keep none of its library.
+IVX_NOTICES_GO_SAYS = "github.com/perotheia/theia/go=${COMMON_LICENSE_DIR}/Apache-2.0 std=${COMMON_LICENSE_DIR}/BSD-3-Clause"
 
 # "1": a file for each program's log (meta-ivx-emu, theia-rig).
 IVX_LOG_FILES ??= ""

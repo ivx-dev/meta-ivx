@@ -17,7 +17,7 @@ SRC_URI = "file://60-ivx-aud.conf \
            file://mute-new-streams.lua"
 S = "${UNPACKDIR}"
 
-inherit allarch
+inherit allarch ivx-notices
 
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"

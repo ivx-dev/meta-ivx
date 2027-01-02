@@ -5,7 +5,7 @@ require ivx-hmi-source.inc
 
 SRC_URI += "file://10-nina.conf"
 
-inherit qt6-cmake ivx-rising
+inherit qt6-cmake ivx-rising ivx-notices
 
 OECMAKE_SOURCEPATH = "${S}/nina-qt/qt"
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native qtshadertools qtshadertools-native \
