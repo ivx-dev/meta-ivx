@@ -25,6 +25,7 @@
         "-panel-group",
         "-pages", "unix:/run/nina/pages.sock",
         "-pages-group", "nina",
+        "-rules-keep",
         "$NINA_MIC_ARGS"
       ],
       "env": {
