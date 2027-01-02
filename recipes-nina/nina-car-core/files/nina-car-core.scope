@@ -1,18 +1,42 @@
-# What her core reads of the vehicle: whether it is day or night, and what her world reads of the car (nina-narratives, the car's readings).
-# Each signal by its whole path, to read alone; she sets nothing here. Not among them, on purpose: Vehicle.Driver and who sits where.
+# What her core reads of the vehicle: whether it is day or night, and what her world reads of the car. The list is nina-narratives'
+# (`python3 ontology/test_car_readings.py` prints it); each signal by its whole path, to read alone; she sets nothing here.
+# Not among them, on purpose: Vehicle.Driver and who sits where.
 group:nina
 read:Vehicle.Cabin.Infotainment.HMI.DayNightMode
 read:Vehicle.ADAS.ABS.IsEngaged
 read:Vehicle.ADAS.EBA.IsEngaged
 read:Vehicle.ADAS.ESC.IsEngaged
+read:Vehicle.Body.Hood.IsOpen
+read:Vehicle.Body.Lights.Backup.IsDefect
+read:Vehicle.Body.Lights.Beam.High.IsDefect
+read:Vehicle.Body.Lights.Beam.Low.IsDefect
+read:Vehicle.Body.Lights.Brake.IsDefect
+read:Vehicle.Body.Lights.DirectionIndicator.Left.IsDefect
 read:Vehicle.Body.Lights.DirectionIndicator.Left.IsSignaling
+read:Vehicle.Body.Lights.DirectionIndicator.Right.IsDefect
 read:Vehicle.Body.Lights.DirectionIndicator.Right.IsSignaling
+read:Vehicle.Body.Lights.Fog.Front.IsDefect
+read:Vehicle.Body.Lights.Fog.Rear.IsDefect
+read:Vehicle.Body.Lights.Hazard.IsDefect
+read:Vehicle.Body.Lights.LicensePlate.IsDefect
+read:Vehicle.Body.Lights.Parking.IsDefect
+read:Vehicle.Body.Lights.Running.IsDefect
 read:Vehicle.Body.Raindetection.Intensity
+read:Vehicle.Body.Trunk.Front.IsOpen
+read:Vehicle.Body.Trunk.Rear.IsOpen
 read:Vehicle.Body.Windshield.Front.Wiping.Mode
 read:Vehicle.Body.Windshield.Front.Wiping.System.IsWiping
+read:Vehicle.Cabin.Door.Row1.DriverSide.IsLocked
+read:Vehicle.Cabin.Door.Row1.DriverSide.IsOpen
 read:Vehicle.Cabin.Door.Row1.DriverSide.Window.IsOpen
+read:Vehicle.Cabin.Door.Row1.PassengerSide.IsLocked
+read:Vehicle.Cabin.Door.Row1.PassengerSide.IsOpen
 read:Vehicle.Cabin.Door.Row1.PassengerSide.Window.IsOpen
+read:Vehicle.Cabin.Door.Row2.DriverSide.IsLocked
+read:Vehicle.Cabin.Door.Row2.DriverSide.IsOpen
 read:Vehicle.Cabin.Door.Row2.DriverSide.Window.IsOpen
+read:Vehicle.Cabin.Door.Row2.PassengerSide.IsLocked
+read:Vehicle.Cabin.Door.Row2.PassengerSide.IsOpen
 read:Vehicle.Cabin.Door.Row2.PassengerSide.Window.IsOpen
 read:Vehicle.Cabin.HVAC.AmbientAirTemperature
 read:Vehicle.Cabin.HVAC.IsAirConditioningActive
@@ -22,6 +46,10 @@ read:Vehicle.Cabin.HVAC.Station.Row1.Driver.FanSpeed
 read:Vehicle.Cabin.HVAC.Station.Row1.Passenger.FanSpeed
 read:Vehicle.Cabin.HVAC.Station.Row2.Driver.FanSpeed
 read:Vehicle.Cabin.HVAC.Station.Row2.Passenger.FanSpeed
+read:Vehicle.Cabin.Sunroof.Position
 read:Vehicle.Exterior.AirTemperature
 read:Vehicle.Exterior.Humidity
 read:Vehicle.IsMoving
+read:Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen
+read:Vehicle.Powertrain.TractionBattery.Charging.ChargingPort.AnyPosition.IsChargingCableLocked
+read:Vehicle.Powertrain.TractionBattery.Charging.ChargingPort.AnyPosition.IsFlapOpen
