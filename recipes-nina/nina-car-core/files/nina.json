@@ -26,15 +26,18 @@
         "-pages", "unix:/run/nina/pages.sock",
         "-pages-group", "nina",
         "-rules-keep",
+        "$NINA_CAPTURE_ARGS",
         "$NINA_MIC_ARGS"
       ],
       "env": {
         "NINA_MIC_ARGS": "-audio pipewire",
+        "NINA_CAPTURE_ARGS": "-audio-capture=false",
         "PIPEWIRE_RUNTIME_DIR": "/run/pipewire",
         "TMPDIR": "/run/nina/tmp"
       },
       "env_files": [
-        "-/etc/ivx/target.d/nina.env"
+        "-/etc/ivx/target.d/nina.env",
+        "-/usr/share/ivx/audio-capture.env"
       ]
     },
     {

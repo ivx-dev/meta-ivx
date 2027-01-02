@@ -29,7 +29,8 @@ PV = "0.1+git"
 # r5: who else can stand in for her is a plugin of the marketplace, ivx-plugin-persona-NAME, found in her folder of plugins; the system brings none.
 # r6: her second listener.
 # r8: she reads the car on the board too: its conf gives her the Databroker.
-PR = "r9"
+# r10: she reads the switch of ivx-audio-capture.
+PR = "r10"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc
@@ -152,3 +153,5 @@ RPROVIDES:${PN} += "nina-mic-args (= 1)"
 # tools.yaml is of form 4 or later asks for `nina-plugin-form >= 4` (classes-recipe/ivx-plugin-interface.bbclass, and the
 # plugins' packaging/package.sh), so that a car whose Nina is older refuses it before anything is changed.
 RPROVIDES:${PN} += "nina-plugin-form (= 4)"
+# Her file of the tree reads ivx-audio-capture's switch.
+RPROVIDES:${PN} += "ivx-audio-capture-core (= 1)"
