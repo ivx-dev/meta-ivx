@@ -15,7 +15,7 @@ do_install() {
     install -D -m 0644 ${S}/ivx-vehicle-key.conf ${D}${systemd_system_unitdir}/kuksa-databroker.service.d/ivx-vehicle-key.conf
 }
 FILES:${PN} = "${libexecdir}/ivx/vehicle-key ${systemd_system_unitdir}"
-RDEPENDS:${PN} = "openssl-bin jq coreutils diffutils util-linux-mount util-linux-umount"
+RDEPENDS:${PN} = "openssl-bin jq coreutils diffutils util-linux-flock util-linux-mount util-linux-umount"
 # While its script is still there: the tokens and the CA's file as they were. Then the Databroker as it was.
 pkg_prerm:${PN}() {
     if [ -z "$D" ] && [ "$1" = 0 ]; then ${libexecdir}/ivx/vehicle-key --remove; fi

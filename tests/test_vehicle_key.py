@@ -62,6 +62,8 @@ class Unit:
         self.tokens, self.kuksa, self.own = self.root / "etc/ivx/vehicle", self.root / "etc/kuksa-val", self.root / "etc/ivx/vehicle-key"
         self.tokens.mkdir(parents=True)
         self.kuksa.mkdir()
+        for d in (self.tokens.parent, self.tokens, self.kuksa):
+            d.chmod(0o755)
         (self.at / "bin").mkdir()
         (self.at / "short").write_text("")
         (self.at / "bin/play").write_text(PLAY)
@@ -115,7 +117,7 @@ class Unit:
         return stat.S_IMODE(path.stat().st_mode)
 
     def contents(self):
-        return {str(f.relative_to(self.root)): (f.read_bytes(), self.mode(f)) for f in self.root.rglob("*") if f.is_file()}
+        return {str(f.relative_to(self.root)): (f.read_bytes(), self.mode(f)) for f in self.root.rglob("*") if f.is_file() and f.parent != self.root / "run"}
 
 
 def is_own(u, names=CLAIMS):
@@ -355,13 +357,13 @@ CONTROLS = [
     ('    [ -n "$header" ] && [ -n "$payload" ] || return 1\n', "", a_step_fails),
     # Made in place, not beside: a cut leaves half a set, and no later start mends it.
     ('    mkdir -m 0700 "$OWN.new"\n', '    mkdir -m 0700 "$OWN.new" "$OWN"; : > "$OWN/jwt.key"; echo x > "$OWN/jwt.key"\n', cut_at_each_step),
-    ('elif [ -f "$FORMER_PUB" ] && verifies "$t" "$FORMER_PUB"; then', "elif true; then", stranger),
+    ('elif [ -f "$FORMER_PUB" ] && verifies "$work/token" "$FORMER_PUB"; then', "elif true; then", stranger),
     ('[ -z "$iat" ] || [ "$iat" -le "$now" ] || now=$iat', ":", wrong_clock),
-    ('        cp -p "$t" "$OWN/former/.new"', '        : > "$OWN/former/.new"', removed),
+    ('        cp -p "$work/token" "$OWN/former/.new"', '        : > "$OWN/former/.new"', removed),
     ('    cmp -s "$OWN/ca.pem" "$CA_AT" || mount --bind "$OWN/ca.pem" "$CA_AT"', "    true", first_start),
     ('if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then umount "$CA_AT"; fi', ":", removed),
     ('    rm -rf "$OWN"\n', "", removed),
-    ('[ -f "$former" ] && [ "$(said "$former")" = "$(said "$t")" ]', '[ -f "$former" ]', removed_after_changes),
+    ('[ -f "$former" ] && [ "$(said "$former")" = "$(said "$work/token")" ]', '[ -f "$former" ]', removed_after_changes),
     ('elif [ -s "$FORMER_KEY" ]; then', "elif false; then", removed_after_changes),
     ('date="-startdate 19700101000000Z -enddate 99991231235959Z"', 'date="-days 30"', first_start),
     ('[ -z "$made" ] || systemctl', "true || systemctl", first_start),
@@ -379,6 +381,49 @@ class VehicleKey(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         return tmp.name
+
+    def test_subject_matches_file(self):
+        u = Unit(self.folder())
+        shutil.copyfile(u.tokens / "cabin.token", u.tokens / "news.token")
+        before = (u.tokens / "news.token").read_bytes()
+        u.run()
+        self.assertEqual((u.tokens / "news.token").read_bytes(), before)
+        self.assertFalse((u.own / "former/news.token").exists())
+
+    def test_private_paths(self):
+        for kind in ("directory", "file", "link", "key folder"):
+            with self.subTest(kind=kind):
+                u = Unit(self.folder())
+                f = u.tokens / "news.token"
+                if kind == "directory":
+                    u.tokens.chmod(0o775)
+                elif kind == "file":
+                    f.chmod(0o660)
+                elif kind == "link":
+                    f.rename(u.at / "outside")
+                    f.symlink_to(u.at / "outside")
+                else:
+                    u.own.symlink_to(u.at / "absent")
+                before = f.read_bytes()
+                self.assertNotEqual(u.run(), 0)
+                self.assertEqual(f.read_bytes(), before)
+
+    def test_changed_during_signing(self):
+        u = Unit(self.folder())
+        u.token("news", ("read:Vehicle.Other",))
+        f = u.tokens / "news.token"
+        saved = f.rename(u.at / "replacement").read_bytes()
+        u.token("news", CLAIMS["news"])
+        (u.at / "bin/play").write_text(PLAY.replace("openssl) ", """openssl)
+if [ "$3" = -sign ] && [ -f "$PLAY_AT/replacement" ]; then
+    /bin/mv "$PLAY_AT/replacement" "$IVX_VKEY_ROOT/etc/ivx/vehicle/news.token"
+fi
+"""))
+        (u.tokens / "cabin.token").unlink()
+        self.assertNotEqual(u.run(), 0)
+        self.assertEqual(f.read_bytes(), saved)
+        self.assertEqual(u.run(), 0)
+        self.assertEqual(u.claims("news")["scope"], "read:Vehicle.Other")
 
     def test_cases(self):
         for case in CASES:

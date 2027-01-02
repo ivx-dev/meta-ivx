@@ -40,6 +40,28 @@ FORMER_KEY=$ROOT/etc/kuksa-val/jwt.key
 CA_AT=$ROOT/etc/kuksa-val/CA.pem
 NEW=$TOKENS/.key-new
 umask 077
+# Both writers take the same lock before reading keys or tokens. Keep it
+# outside the tree removed at uninstall.
+mkdir -p "$ROOT/run"
+exec 8>"$ROOT/run/ivx-vehicle-key.lock"
+flock 8
+
+# Only the service account may change the directory entries or their contents.
+uid=$(id -u)
+trusted() {
+    [ ! -L "$1" ] && [ "$(stat -c %u "$1")" = "$uid" ] &&
+        mode=$(stat -c %a "$1") && [ $((0$mode & 022)) = 0 ]
+}
+for d in "${OWN%/*}" "$TOKENS" "${CA_AT%/*}" "$OWN" "$OWN/former"; do
+    if [ -e "$d" ] || [ -L "$d" ]; then
+        [ -d "$d" ] && trusted "$d" || exit 1
+    fi
+done
+for f in "$TOKENS"/*.token "$FORMER_PUB" "$FORMER_KEY" "$CA_AT" "$OWN"/*.key "$OWN"/*.pub "$OWN"/*.pem; do
+    if [ -e "$f" ] || [ -L "$f" ]; then
+        [ -f "$f" ] && trusted "$f" || exit 1
+    fi
+done
 work=$(mktemp -d)
 trap 'rm -rf "$work" "$NEW"' EXIT
 
@@ -51,20 +73,24 @@ unb64() {
 }
 # Does the public half $2 verify the token in $1?
 verifies() {
-    text=$(cat "$1")
-    case "$text" in *.*.*) ;; *) return 1 ;; esac
+    text=$(cat "$1") || return 1
+    case "$text" in *.*.*.*|*[!A-Za-z0-9._-]*) return 1 ;; *.*.*) ;; *) return 1 ;; esac
     printf %s "${text##*.}" | unb64 > "$work/sig" 2>/dev/null || return 1
-    printf %s "${text%.*}" | openssl dgst -sha256 -verify "$2" -signature "$work/sig" >/dev/null 2>&1
+    printf %s "${text%.*}" | openssl dgst -sha256 -verify "$2" -signature "$work/sig" >/dev/null 2>&1 || return 1
+    claims "$1" | jq -se --arg sub "${name%.token}" '
+        length == 1 and (.[0] | .sub == $sub and .aud == ["kuksa.val"] and
+        (.scope | type == "string" and length > 0))' >/dev/null 2>&1
 }
 claims() { cut -d. -f2 "$1" | unb64; }
 said() { claims "$1" | jq -cS '{sub, aud, scope}'; }
 # The content of stdin in place of the file $1, whole or not at all; its owner, group and mode stay.
 put() {
-    rm -f "$NEW" && cp -p "$1" "$NEW" && cat > "$NEW" && sync "$NEW" && mv "$NEW" "$1"
+    rm -f "$NEW" && cp -p "$work/token" "$NEW" && cat > "$NEW" && sync "$NEW" &&
+        cmp -s "$work/token" "$1" && mv -T "$NEW" "$1" && sync "$TOKENS"
 }
 # The sub, aud and scope of the token $1, signed with the key $2 at the time $3, in its place.
 sign() {
-    claims "$1" | jq -cj --argjson iat "$3" '{sub, iss: "ivx-vehicle-key", aud, iat: $iat, exp: ($iat + 15 * 31556952), scope}' > "$work/claims" &&
+    claims "$work/token" | jq -cj --argjson iat "$3" '{sub, iss: "ivx-vehicle-key", aud, iat: $iat, exp: ($iat + 15 * 31556952), scope}' > "$work/claims" &&
         [ -s "$work/claims" ] || return 1
     header=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
     payload=$(b64 < "$work/claims")
@@ -131,11 +157,14 @@ if [ "${1:-}" = --remove ]; then
     at=$(now)
     back=0 stay=0
     for t in "$TOKENS"/*.token; do
-        [ -f "$t" ] && [ -f "$OWN/jwt.key.pub" ] && verifies "$t" "$OWN/jwt.key.pub" || continue
+        [ -f "$t" ] || continue
         name=${t##*/}
+        cp -p "$t" "$work/token"
+        [ -f "$OWN/jwt.key.pub" ] || continue
+        verifies "$work/token" "$OWN/jwt.key.pub" || continue
         former=$OWN/former/$name
         # As it was, if it says what it said; if its rights have changed since, what it says now under the former key.
-        if [ -f "$former" ] && [ "$(said "$former")" = "$(said "$t")" ]; then put "$t" < "$former"
+        if [ -f "$former" ] && [ "$(said "$former")" = "$(said "$work/token")" ]; then put "$t" < "$former"
         elif [ -s "$FORMER_KEY" ]; then sign "$t" "$FORMER_KEY" "$at"
         elif [ -f "$former" ]; then put "$t" < "$former"
         else
@@ -163,10 +192,11 @@ at=$(now)
 for t in "$TOKENS"/*.token; do
     [ -f "$t" ] || continue
     name=${t##*/}
-    if verifies "$t" "$OWN/jwt.key.pub"; then
+    cp -p "$t" "$work/token"
+    if verifies "$work/token" "$OWN/jwt.key.pub"; then
         kept=$((kept + 1))
-    elif [ -f "$FORMER_PUB" ] && verifies "$t" "$FORMER_PUB"; then
-        cp -p "$t" "$OWN/former/.new"
+    elif [ -f "$FORMER_PUB" ] && verifies "$work/token" "$FORMER_PUB"; then
+        cp -p "$work/token" "$OWN/former/.new"
         sync "$OWN/former/.new"
         mv "$OWN/former/.new" "$OWN/former/$name"
         if (sign "$t" "$OWN/jwt.key" "$at"); then anew=$((anew + 1)); else
