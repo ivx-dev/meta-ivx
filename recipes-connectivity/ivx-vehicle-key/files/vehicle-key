@@ -206,7 +206,7 @@ ca_over() {
     [ -f "$CA_AT" ] || return 0
     if ! cmp -s "$OWN/ca.pem" "$CA_AT"; then
         # A previous bind can still reference the inode just repaired.
-        if awk -v path="$CA_AT" '$5 == path { found=1 } END { exit !found }' /proc/self/mountinfo; then
+        if [ -n "$bound" ]; then
             umount "$CA_AT"
         fi
         mount --bind "$OWN/ca.pem" "$CA_AT"
@@ -223,13 +223,20 @@ publish_former() {
         put "$TOKENS/$name" "$work/current/$name" < "$dest" || return 1
         back=$((back + 1))
     done
-    if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then
+    if [ -n "$bound" ] || { [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; }; then
         umount "$CA_AT" || return 1
         uncovered=1
     fi
     mv "$OWN" "$OWN.removed"
 }
 
+# Repair may replace ca.pem while the mount still points to the old inode.
+bound=
+if [ -f "$OWN/ca.pem" ] && [ -f "$CA_AT" ]; then
+    source_id=$(stat -c '%d:%i' "$OWN/ca.pem")
+    target_id=$(stat -c '%d:%i' "$CA_AT")
+    if [ "$source_id" = "$target_id" ]; then bound=1; fi
+fi
 rm -rf "$OWN.removed"
 if [ "${1:-}" = --remove ]; then
     rm -rf "$OWN.new"

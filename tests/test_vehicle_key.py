@@ -607,6 +607,18 @@ if [ "$3" = -verify ]; then exit 1; fi
         self.assertEqual(u.run("--remove"), 0)
         self.assertTrue(u.verifies("later", u.kuksa / "jwt.key.pub"))
 
+    def test_remove_after_ca_damage(self):
+        u = Unit(self.folder())
+        before = u.contents()
+        self.assertEqual(u.run(), 0)
+        # Model the shared inode of a live bind through a repair by rename.
+        target = u.kuksa / "CA.pem"
+        target.unlink()
+        target.hardlink_to(u.own / "ca.pem")
+        target.write_text("damaged")
+        self.assertEqual(u.run("--remove"), 0)
+        is_former(u, before)
+
     def test_cases(self):
         for case in CASES:
             with self.subTest(case.__name__):
