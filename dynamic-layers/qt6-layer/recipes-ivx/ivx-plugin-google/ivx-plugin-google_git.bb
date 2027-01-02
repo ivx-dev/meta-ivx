@@ -2,7 +2,8 @@ SUMMARY = "The person's Google account: process and view"
 DESCRIPTION = "The person's Google account in the car, for the calendar and the tasks: a plugin in a repository of its own. It is built with \
 what all plugins share of ivx-hmi, at the commit of the image's System UI. The sign-in is the person's; no client and no key is in it."
 HOMEPAGE = "https://github.com/ivx-dev/ivx-plugin-google"
-LICENSE = "Apache-2.0"
+# nlohmann/json (MIT) is in the program.
+LICENSE = "Apache-2.0 & MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 SRC_URI = "git://github.com/ivx-dev/ivx-plugin-google.git;protocol=https;branch=main;name=own;destsuffix=own \
