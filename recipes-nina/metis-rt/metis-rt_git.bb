@@ -5,7 +5,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 # nina-car's PIN_METIS_LANG (.github/workflows/ci.yml).
 SRC_URI = "git://github.com/metis-lang-dev/metis-lang.git;protocol=https;branch=master"
-SRCREV = "ff9f8af65408ac86c07d464e632c35f1d78cc15f"
+SRCREV = "42865afb075bf9dd043899c82e3f6df812c30583"
 PV = "0.1.0+git"
 
 inherit cmake ivx-rising
