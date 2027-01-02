@@ -1,0 +1,13 @@
+[Unit]
+Description=IVX: the vehicle Databroker's keys are this unit's own
+RequiresMountsFor=/etc/ivx
+# Before the Databroker and before every program that reads a token or the Databroker's CA: Theia's children are all of the latter.
+Before=kuksa-databroker.service theia-supervisor.service ivx-flexgw-sim.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/ivx/vehicle-key
+
+[Install]
+WantedBy=multi-user.target

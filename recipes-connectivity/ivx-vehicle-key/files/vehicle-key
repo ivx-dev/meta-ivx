@@ -1,0 +1,186 @@
+#!/bin/sh
+# The unit's own keys for the vehicle's Databroker: a pair that signs the tokens, and a CA with the server's certificate.
+#
+#     vehicle-key                     make what is missing and sign the tokens anew; run again, it changes nothing
+#     vehicle-key --remove            as the package goes: the tokens as they were, the CA's file as it was, the keys gone
+#     vehicle-key --broker PROG ARGS  start the Databroker: where ARGS name a certificate, a key or a token's public half,
+#                                     the unit's own, which systemd hands over (ivx-vehicle-key.conf)
+#
+# Names and counts are said, never a key, a token or what one says. IVX_VKEY_ROOT: for the tests, before every path.
+set -eu
+
+if [ "${1:-}" = --broker ]; then
+    own=${CREDENTIALS_DIRECTORY:?}
+    shift
+    prog=$1
+    shift
+    n=$#
+    next=
+    while [ "$n" -gt 0 ]; do
+        a=$1
+        shift
+        n=$((n - 1))
+        [ -z "$next" ] || a=$own/$next
+        next=
+        case "$a" in
+            --tls-cert) next=server.pem ;;
+            --tls-private-key) next=server.key ;;
+            --jwt-public-key) next=jwt.key.pub ;;
+        esac
+        set -- "$@" "$a"
+    done
+    exec "$prog" "$@"
+fi
+
+ROOT=${IVX_VKEY_ROOT:-}
+OWN=$ROOT/etc/ivx/vehicle-key
+TOKENS=$ROOT/etc/ivx/vehicle
+FORMER_PUB=$ROOT/etc/kuksa-val/jwt.key.pub
+FORMER_KEY=$ROOT/etc/kuksa-val/jwt.key
+CA_AT=$ROOT/etc/kuksa-val/CA.pem
+NEW=$TOKENS/.key-new
+umask 077
+work=$(mktemp -d)
+trap 'rm -rf "$work" "$NEW"' EXIT
+
+b64() { openssl base64 -A | tr '+/' '-_' | tr -d =; }
+unb64() {
+    s=$(tr '_-' '/+')
+    while [ $((${#s} % 4)) != 0 ]; do s="$s="; done
+    printf %s "$s" | openssl base64 -d -A
+}
+# Does the public half $2 verify the token in $1?
+verifies() {
+    text=$(cat "$1")
+    case "$text" in *.*.*) ;; *) return 1 ;; esac
+    printf %s "${text##*.}" | unb64 > "$work/sig" 2>/dev/null || return 1
+    printf %s "${text%.*}" | openssl dgst -sha256 -verify "$2" -signature "$work/sig" >/dev/null 2>&1
+}
+claims() { cut -d. -f2 "$1" | unb64; }
+said() { claims "$1" | jq -cS '{sub, aud, scope}'; }
+# The content of stdin in place of the file $1, whole or not at all; its owner, group and mode stay.
+put() {
+    rm -f "$NEW" && cp -p "$1" "$NEW" && cat > "$NEW" && sync "$NEW" && mv "$NEW" "$1"
+}
+# The sub, aud and scope of the token $1, signed with the key $2 at the time $3, in its place.
+sign() {
+    claims "$1" | jq -cj --argjson iat "$3" '{sub, iss: "ivx-vehicle-key", aud, iat: $iat, exp: ($iat + 15 * 31556952), scope}' > "$work/claims" &&
+        [ -s "$work/claims" ] || return 1
+    header=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
+    payload=$(b64 < "$work/claims")
+    [ -n "$header" ] && [ -n "$payload" ] || return 1
+    body=$header.$payload
+    signature=$(printf %s "$body" | openssl dgst -sha256 -sign "$2" | b64)
+    [ -n "$signature" ] || return 1
+    printf %s "$body.$signature" | put "$1"
+}
+# Never before the time of a token that the unit has: it may not know the time yet.
+now() {
+    now=$(date +%s)
+    for t in "$TOKENS"/*.token; do
+        [ -f "$t" ] || continue
+        iat=$(claims "$t" 2>/dev/null | jq -r '.iat | numbers | floor' 2>/dev/null) || continue
+        [ -z "$iat" ] || [ "$iat" -le "$now" ] || now=$iat
+    done
+    echo "$now"
+}
+
+# A CA and the server's certificate, into $1. The CA's private key signs this once and is kept nowhere. The dates are fixed and wide:
+# the clock of a unit at its first start may be anything.
+# shellcheck disable=SC2086  # $date is four words
+certificates() {
+    printf '%s\n' '[req]' 'distinguished_name = dn' '[dn]' '[ca]' 'default_ca = d' '[d]' "database = $work/index" "new_certs_dir = $work" \
+        'default_md = sha256' 'policy = p' 'unique_subject = no' 'rand_serial = yes' '[p]' 'commonName = supplied' \
+        '[ext_ca]' 'basicConstraints = critical,CA:TRUE,pathlen:0' 'keyUsage = critical,keyCertSign' 'subjectKeyIdentifier = hash' \
+        '[ext_server]' 'basicConstraints = critical,CA:FALSE' 'keyUsage = critical,digitalSignature,keyEncipherment' 'extendedKeyUsage = serverAuth' \
+        'subjectAltName = DNS:localhost,IP:127.0.0.1' 'authorityKeyIdentifier = keyid' > "$work/conf"
+    : > "$work/index"
+    date="-startdate 19700101000000Z -enddate 99991231235959Z"
+    openssl genrsa -out "$work/ca.key" 3072 2>/dev/null
+    openssl req -new -config "$work/conf" -key "$work/ca.key" -subj "/CN=vehicle broker CA of this unit" -out "$work/ca.csr"
+    openssl ca -batch -notext -config "$work/conf" -selfsign -keyfile "$work/ca.key" $date -extensions ext_ca -in "$work/ca.csr" -out "$1/ca.pem" 2>/dev/null
+    openssl genrsa -out "$1/server.key" 3072 2>/dev/null
+    openssl req -new -config "$work/conf" -key "$1/server.key" -subj /CN=localhost -out "$work/server.csr"
+    openssl ca -batch -notext -config "$work/conf" -cert "$1/ca.pem" -keyfile "$work/ca.key" $date -extensions ext_server -in "$work/server.csr" -out "$1/server.pem" 2>/dev/null
+    rm -f "$work/ca.key"
+    chmod 0644 "$1/ca.pem"
+}
+
+# The keys: all of them, or none. Never called where sh would go on past a step that failed.
+keys() {
+    mkdir -p "${OWN%/*}"
+    rm -rf "$OWN.new" "$OWN"
+    mkdir -m 0700 "$OWN.new"
+    openssl genrsa -out "$OWN.new/jwt.key" 3072 2>/dev/null
+    openssl rsa -in "$OWN.new/jwt.key" -pubout -out "$OWN.new/jwt.key.pub" 2>/dev/null
+    chmod 0644 "$OWN.new/jwt.key.pub"
+    certificates "$OWN.new"
+    sync "$OWN.new"/* "$OWN.new"
+    mv "$OWN.new" "$OWN"
+    sync "${OWN%/*}"
+}
+
+# The Databroker's clients read their CA from one place, which stays the file that it was: the unit's own is laid over it.
+ca_over() {
+    [ -f "$CA_AT" ] || return 0
+    cmp -s "$OWN/ca.pem" "$CA_AT" || mount --bind "$OWN/ca.pem" "$CA_AT"
+}
+
+if [ "${1:-}" = --remove ]; then
+    [ -d "$OWN" ] || exit 0
+    at=$(now)
+    back=0 stay=0
+    for t in "$TOKENS"/*.token; do
+        [ -f "$t" ] && [ -f "$OWN/jwt.key.pub" ] && verifies "$t" "$OWN/jwt.key.pub" || continue
+        name=${t##*/}
+        former=$OWN/former/$name
+        # As it was, if it says what it said; if its rights have changed since, what it says now under the former key.
+        if [ -f "$former" ] && [ "$(said "$former")" = "$(said "$t")" ]; then put "$t" < "$former"
+        elif [ -s "$FORMER_KEY" ]; then sign "$t" "$FORMER_KEY" "$at"
+        elif [ -f "$former" ]; then put "$t" < "$former"
+        else
+            echo "token ${name%.token}: no former one and no former key: it stays, and the former Databroker refuses it"
+            stay=$((stay + 1))
+            continue
+        fi
+        back=$((back + 1))
+    done
+    if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then umount "$CA_AT"; fi
+    rm -rf "$OWN"
+    sync
+    echo "vehicle-key: removed: $back tokens as before, $stay left"
+    exit 0
+fi
+
+made=
+if [ ! -s "$OWN/jwt.key" ]; then
+    keys
+    made=1
+fi
+mkdir -p "$OWN/former"
+anew=0 kept=0 left=0 failed=0
+at=$(now)
+for t in "$TOKENS"/*.token; do
+    [ -f "$t" ] || continue
+    name=${t##*/}
+    if verifies "$t" "$OWN/jwt.key.pub"; then
+        kept=$((kept + 1))
+    elif [ -f "$FORMER_PUB" ] && verifies "$t" "$FORMER_PUB"; then
+        cp -p "$t" "$OWN/former/.new"
+        sync "$OWN/former/.new"
+        mv "$OWN/former/.new" "$OWN/former/$name"
+        if (sign "$t" "$OWN/jwt.key" "$at"); then anew=$((anew + 1)); else
+            echo "token ${name%.token}: could not be signed"
+            failed=$((failed + 1))
+        fi
+    else
+        echo "token ${name%.token}: neither key verifies it: left as it is"
+        left=$((left + 1))
+    fi
+done
+sync
+ca_over
+# A Databroker that runs reads its keys anew; one that has not started yet waits for this unit. Never waited for here: it is ordered after.
+[ -z "$made" ] || systemctl --no-block try-restart kuksa-databroker.service || true
+echo "vehicle-key: ${made:+keys made, }$anew tokens signed anew, $kept as they were, $left not verified"
+[ "$failed" = 0 ]

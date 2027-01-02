@@ -1,0 +1,392 @@
+"""python3 -m unittest discover tests
+
+The script of ivx-vehicle-key in a folder of its own, with made-up keys; mount and systemctl are played. Every case runs as well against
+the script with one rule taken away, and must then fail (Controls). With IVX_DATABROKER=<a databroker program> and IVX_VSS=<its vss.json>
+the Databroker itself is asked too.
+"""
+import base64, json, os, shutil, signal, socket, stat, subprocess, sys, tempfile, time, unittest
+from pathlib import Path
+
+FILES = Path(__file__).resolve().parents[1] / "recipes-connectivity/ivx-vehicle-key/files"
+SCRIPT = FILES / "vehicle-key"
+
+# Each call of these is a step after which the power may go: CUT=n ends the whole run at the nth, before it is done.
+PLAYED = ("openssl", "mv", "cp", "sync", "rm", "chmod", "mkdir", "mount", "umount", "systemctl")
+PLAY = r"""#!/bin/sh
+me=${0##*/}
+if [ -n "${FAIL:-}" ] && [ "$me" = openssl ]; then
+    echo x >> "$PLAY_AT/steps"
+    [ "$(wc -l < "$PLAY_AT/steps")" != "$FAIL" ] || exit 1
+fi
+if [ -n "${CUT:-}" ]; then
+    echo x >> "$PLAY_AT/steps"
+    [ "$(wc -l < "$PLAY_AT/steps")" -lt "$CUT" ] || /bin/kill -9 0
+fi
+case $me in
+# The cases run the script many times over: shorter keys, for time's sake, but where the length is looked at.
+openssl) if [ -e "$PLAY_AT/short" ] && [ "$1" = genrsa ]; then PATH=${PATH#*:} exec openssl genrsa -out "$3" 2048; else PATH=${PATH#*:} exec openssl "$@"; fi ;;
+mount) [ "$1" = --bind ] && /bin/cp -p "$3" "$3.under" && /bin/cat "$2" > "$3" && echo "mount $3" >> "$PLAY_AT/log" ;;
+umount) /bin/mv "$1.under" "$1" && echo "umount $1" >> "$PLAY_AT/log" ;;
+systemctl) echo "$*" >> "$PLAY_AT/log" ;;
+*) PATH=${PATH#*:} exec $me "$@" ;;
+esac
+"""
+CLAIMS = {"news": ("read:Vehicle.Speed",), "cabin": ("actuate:Vehicle.Cabin.A", "read:Vehicle.Cabin.*")}
+OLD = 1_600_000_000
+
+
+def b64(data):
+    return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+
+def unb64(data):
+    return base64.urlsafe_b64decode(data + b"=" * (-len(data) % 4))
+
+
+def sh(*command, **more):
+    return subprocess.run(command, check=True, capture_output=True, **more).stdout
+
+
+def pair(at):
+    sh("openssl", "genrsa", "-out", at, "2048")
+    sh("openssl", "rsa", "-in", at, "-pubout", "-out", f"{at}.pub")
+    return at
+
+
+class Unit:
+    """A unit as its image leaves it: the former public half (and key), a CA's file, tokens."""
+
+    def __init__(self, at, script=SCRIPT, former_key=True, template=None):
+        self.at, self.script = Path(at), Path(script)
+        self.root = self.at / "root"
+        self.tokens, self.kuksa, self.own = self.root / "etc/ivx/vehicle", self.root / "etc/kuksa-val", self.root / "etc/ivx/vehicle-key"
+        self.tokens.mkdir(parents=True)
+        self.kuksa.mkdir()
+        (self.at / "bin").mkdir()
+        (self.at / "short").write_text("")
+        (self.at / "bin/play").write_text(PLAY)
+        (self.at / "bin/play").chmod(0o755)
+        for name in PLAYED:
+            (self.at / "bin" / name).symlink_to("play")
+        self.former = pair(self.at / "former")
+        shutil.copy(f"{self.former}.pub", self.kuksa / "jwt.key.pub")
+        if former_key:
+            shutil.copy(self.former, self.kuksa / "jwt.key")
+        (self.kuksa / "CA.pem").write_text("the image's CA\n")
+        for name, scopes in CLAIMS.items():
+            self.token(name, scopes)
+        (self.tokens / "cabin.token").chmod(0o640)
+
+    def token(self, name, scopes, key=None, iat=OLD):
+        claims = {"sub": name, "iss": "ivx-image test", "aud": ["kuksa.val"], "iat": iat, "exp": iat + 15 * 31556952, "scope": " ".join(scopes)}
+        body = b".".join(b64(json.dumps(x).encode()) for x in ({"alg": "RS256", "typ": "JWT"}, claims))
+        signature = b64(sh("openssl", "dgst", "-sha256", "-sign", key or self.former, input=body))
+        f = self.tokens / f"{name}.token"
+        f.write_bytes(body + b"." + signature)
+        f.chmod(0o600)
+
+    def run(self, *args, cut=None, fail=None):
+        env = dict(os.environ, IVX_VKEY_ROOT=str(self.root), PLAY_AT=str(self.at), PATH=f"{self.at}/bin:{os.environ['PATH']}")
+        env.pop("CUT", None)
+        env.pop("FAIL", None)
+        if fail:
+            env["FAIL"] = str(fail)
+        if cut:
+            env["CUT"] = str(cut)
+        (self.at / "steps").unlink(missing_ok=True)
+        r = subprocess.run(["sh", self.script, *args], env=env, capture_output=True, text=True, start_new_session=True, timeout=120)
+        self.said = r.stdout + r.stderr
+        return r.returncode
+
+    def log(self):
+        f = self.at / "log"
+        return f.read_text().splitlines() if f.exists() else []
+
+    def claims(self, name):
+        return json.loads(unb64((self.tokens / f"{name}.token").read_bytes().split(b".")[1]))
+
+    def verifies(self, name, public):
+        body, signature = (self.tokens / f"{name}.token").read_bytes().rsplit(b".", 1)
+        (self.at / "sig").write_bytes(unb64(signature))
+        return subprocess.run(["openssl", "dgst", "-sha256", "-verify", public, "-signature", self.at / "sig"],
+                              input=body, capture_output=True).returncode == 0
+
+    def mode(self, path):
+        return stat.S_IMODE(path.stat().st_mode)
+
+    def contents(self):
+        return {str(f.relative_to(self.root)): (f.read_bytes(), self.mode(f)) for f in self.root.rglob("*") if f.is_file()}
+
+
+def is_own(u, names=CLAIMS):
+    """The unit has its own keys, and every token of `names` is signed with them and says what it said."""
+    assert u.mode(u.own) == 0o700, "the folder is open"
+    for name in ("jwt.key", "jwt.key.pub", "ca.pem", "server.pem", "server.key"):
+        assert (u.own / name).stat().st_size, name
+    for name, mode in (("jwt.key", 0o600), ("jwt.key.pub", 0o644), ("server.key", 0o600), ("ca.pem", 0o644)):
+        assert u.mode(u.own / name) == mode, f"{name} has mode {u.mode(u.own / name):o}"
+    for name in names:
+        assert u.verifies(name, u.own / "jwt.key.pub"), name + " is not the unit's"
+        assert not u.verifies(name, u.kuksa / "jwt.key.pub"), name
+        c = u.claims(name)
+        assert (c["sub"], c["aud"], c["scope"]) == (name, ["kuksa.val"], " ".join(CLAIMS[name])), c
+        assert c["iat"] >= OLD and c["exp"] == c["iat"] + 15 * 31556952, c
+        assert u.mode(u.tokens / f"{name}.token") == (0o640 if name == "cabin" else 0o600), name
+        assert (u.own / "former" / f"{name}.token").exists(), name + ": the former one is not kept"
+    assert (u.kuksa / "CA.pem").read_bytes() == (u.own / "ca.pem").read_bytes(), "the CA's file is not the unit's"
+
+
+def is_former(u, before):
+    assert not u.own.exists(), "the keys are left"
+    now = u.contents()
+    now.pop("etc/kuksa-val/CA.pem.under", None)
+    assert now == before, sorted(k for k in set(now) | set(before) if now.get(k) != before.get(k))
+
+
+# ---- the cases: each takes a new folder and the script ----
+
+def first_start(at, script):
+    u = Unit(at, script)
+    (u.at / "short").unlink()
+    former_pub = (u.kuksa / "jwt.key.pub").read_bytes()
+    assert u.run() == 0, u.said
+    is_own(u)
+    assert b"(3072 bit" in sh("openssl", "rsa", "-in", u.own / "jwt.key", "-noout", "-text"), "the key is not RSA 3072"
+    assert (u.kuksa / "jwt.key.pub").read_bytes() == former_pub, "the former public half was touched"
+    assert "--no-block try-restart kuksa-databroker.service" in u.log(), u.log()
+    assert "2 tokens signed anew" in u.said, u.said
+    assert "eyJ" not in u.said and "PRIVATE" not in u.said, "something secret is said"
+    # The certificate is the CA's, for the names the clients use, and stands whatever the clock says.
+    for name in ("localhost",):
+        sh("openssl", "verify", "-CAfile", u.own / "ca.pem", "-verify_hostname", name, u.own / "server.pem")
+    sh("openssl", "verify", "-CAfile", u.own / "ca.pem", "-verify_ip", "127.0.0.1", u.own / "server.pem")
+    for when in ("1000000", "4000000000"):
+        sh("openssl", "verify", "-attime", when, "-CAfile", u.own / "ca.pem", u.own / "server.pem")
+    assert not list(u.root.rglob("ca.key")), "the CA's private key is kept"
+
+
+def second_start(at, script):
+    u = Unit(at, script)
+    assert u.run() == 0, u.said
+    before, log = u.contents(), u.log()
+    assert u.run() == 0, u.said
+    assert u.contents() == before, "a second start changed something"
+    assert u.log() == log, u.log()
+
+
+def cut_at_each_step(at, script):
+    n = 0
+    while True:
+        n += 1
+        u = Unit(Path(at) / str(n), script)
+        if u.run(cut=n) == 0:
+            break
+        assert u.run() == 0, f"after a cut at step {n}: {u.said}"
+        is_own(u)
+        assert n < 200
+    assert n > 10, "the run was not cut"
+
+
+def a_step_fails(at, script):
+    """openssl fails once, at each of its calls in turn: no half a set of keys, no broken token, and a later start mends it."""
+    n = 0
+    while True:
+        n += 1
+        u = Unit(Path(at) / str(n), script)
+        code = u.run(fail=n)
+        if u.own.exists():
+            for name in ("jwt.key", "jwt.key.pub", "ca.pem", "server.pem", "server.key"):
+                assert (u.own / name).exists() and (u.own / name).stat().st_size, f"step {n}: half a set: no {name}"
+        for name in CLAIMS:
+            assert u.verifies(name, u.kuksa / "jwt.key.pub") or u.verifies(name, u.own / "jwt.key.pub"), f"step {n}: a broken token"
+        failed_at = len((u.at / "steps").read_text().split())
+        assert u.run() == 0, f"after a failure at step {n}: {u.said}"
+        is_own(u)
+        if failed_at < n:
+            assert code == 0
+            break
+        assert n < 100
+    assert n > 10
+
+
+def stranger(at, script):
+    u = Unit(at, script)
+    other = pair(u.at / "other")
+    u.token("intruder", ("actuate:Vehicle",), key=other)
+    seen = (u.tokens / "intruder.token").read_bytes()
+    assert u.run() == 0, u.said
+    assert (u.tokens / "intruder.token").read_bytes() == seen, "a stranger's token was signed"
+    assert "token intruder: neither key" in u.said and "1 not verified" in u.said, u.said
+    assert not (u.own / "former/intruder.token").exists()
+    is_own(u)
+
+
+def wrong_clock(at, script):
+    u = Unit(at, script)
+    ahead = 4_000_000_000
+    u.token("news", CLAIMS["news"], iat=ahead)       # the unit's clock is behind what it has
+    assert u.run() == 0, u.said
+    for name in CLAIMS:
+        assert u.claims(name)["iat"] == ahead, "iat went back"
+
+
+def removed(at, script):
+    u = Unit(at, script)
+    before = u.contents()
+    assert u.run() == 0, u.said
+    assert u.run("--remove") == 0, u.said
+    is_former(u, before)
+    assert u.run("--remove") == 0, u.said
+
+
+def removed_after_changes(at, script):
+    """A plugin that came since has no former token, one has other rights now, one is gone."""
+    u = Unit(at, script)
+    assert u.run() == 0, u.said
+    u.token("later", ("read:Vehicle.Speed",), key=u.own / "jwt.key")
+    u.token("news", ("read:Vehicle.Other",), key=u.own / "jwt.key")
+    (u.tokens / "cabin.token").unlink()
+    assert u.run("--remove") == 0, u.said
+    assert u.verifies("later", u.kuksa / "jwt.key.pub") and u.verifies("news", u.kuksa / "jwt.key.pub"), u.said
+    assert u.claims("news")["scope"] == "read:Vehicle.Other", "the rights of before came back"
+    assert not (u.tokens / "cabin.token").exists(), "a token that was gone is there again"
+
+
+def removed_without_former_key(at, script):
+    u = Unit(at, script, former_key=False)
+    before = u.contents()
+    assert u.run() == 0, u.said
+    is_own(u)
+    assert u.run("--remove") == 0, u.said
+    is_former(u, before)
+
+
+def cut_removal(at, script):
+    n = 0
+    while True:
+        n += 1
+        u = Unit(Path(at) / str(n), script)
+        before = u.contents()
+        assert u.run() == 0, u.said
+        if u.run("--remove", cut=n) == 0:
+            break
+        assert u.run("--remove") == 0, f"after a cut at step {n}: {u.said}"
+        is_former(u, before)
+        assert n < 100
+    assert n > 5
+
+
+def another_units(at, script):
+    a, b = Unit(Path(at) / "a", script), Unit(Path(at) / "b", script)
+    assert a.run() == 0 and b.run() == 0, a.said + b.said
+    assert a.verifies("news", a.own / "jwt.key.pub")
+    assert not a.verifies("news", b.own / "jwt.key.pub"), "the other unit's key verifies it"
+    r = subprocess.run(["openssl", "verify", "-CAfile", b.own / "ca.pem", a.own / "server.pem"], capture_output=True)
+    assert r.returncode != 0, "the other unit's CA holds"
+
+
+def broker_arguments(at, script):
+    told = ("--vss /v.json --tls-cert /etc/kuksa-val/Server.pem --tls-private-key /etc/kuksa-val/Server.key "
+            "--jwt-public-key /etc/kuksa-val/jwt.key.pub --address 0.0.0.0").split()
+    ask = lambda words: subprocess.run(["sh", script, "--broker", "printf", "%s\\n", *words], check=True, capture_output=True, text=True,
+                                       env=dict(os.environ, CREDENTIALS_DIRECTORY="/c d")).stdout.splitlines()
+    assert ask(told) == ["--vss", "/v.json", "--tls-cert", "/c d/server.pem", "--tls-private-key", "/c d/server.key",
+                         "--jwt-public-key", "/c d/jwt.key.pub", "--address", "0.0.0.0"]
+    assert ask(["--insecure"]) == ["--insecure"], "TLS was turned on where it is off"
+
+
+def real_broker(at, script):
+    """The Databroker itself, started as the drop-in has it: by the unit's CA it is reached, and it takes this unit's tokens alone."""
+    broker, vss = os.environ["IVX_DATABROKER"], os.environ["IVX_VSS"]
+    a, b = Unit(Path(at) / "a", script), Unit(Path(at) / "b", script)
+    assert a.run() == 0 and b.run() == 0, a.said + b.said
+    own = a.at / "credentials"
+    own.mkdir()
+    for name in ("server.pem", "server.key", "jwt.key.pub"):
+        shutil.copy(a.own / name, own)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    child = subprocess.Popen(["sh", script, "--broker", broker, "--vss", vss, "--address", "127.0.0.1", "--port", str(port),
+                              "--tls-cert", "x", "--tls-private-key", "x", "--jwt-public-key", "x"],
+                             env=dict(os.environ, CREDENTIALS_DIRECTORY=str(own)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def ask(token, ca):
+        r = subprocess.run(["curl", "-s", "--noproxy", "*", "--http2", "--cacert", ca, "-D", "-", "-o", os.devnull,
+                            "-H", "content-type: application/grpc", "-H", "te: trailers", "-H", f"authorization: Bearer {token}",
+                            "--data-binary", "@-", f"https://localhost:{port}/kuksa.val.v2.VAL/GetValue"],
+                           input=bytes(5), capture_output=True)
+        if r.returncode:
+            return f"curl {r.returncode}"
+        status = [x.split(b":")[1].strip() for x in r.stdout.splitlines() if x.lower().startswith(b"grpc-status:")]
+        return status[0].decode() if status else "0"
+
+    try:
+        for _ in range(100):
+            if ask("x", a.own / "ca.pem") != "curl 7":
+                break
+            time.sleep(0.1)
+        mine = (a.tokens / "news.token").read_text()
+        got = ask(mine, a.own / "ca.pem")
+        assert got not in ("16", "curl 60") and not got.startswith("curl"), "this unit's token: " + got
+        assert ask((b.tokens / "news.token").read_text(), a.own / "ca.pem") == "16", "another unit's token was taken"
+        assert ask(mine, b.own / "ca.pem") == "curl 60", "another unit's CA holds"
+    finally:
+        child.kill()
+        child.wait()
+
+
+# (what is taken away, what stands there instead, the case that must then fail)
+CONTROLS = [
+    ('if [ ! -s "$OWN/jwt.key" ]; then', 'if true; then', second_start),
+    ('    mv "$OWN.new" "$OWN"\n', '    mv "$OWN.new"/jwt.key* "$OWN"\n', first_start),
+    ('if [ ! -s "$OWN/jwt.key" ]; then\n    keys\n    made=1\nfi\n', '[ -s "$OWN/jwt.key" ] || keys && made=1\n', a_step_fails),
+    ('    [ -n "$signature" ] || return 1\n', "", a_step_fails),
+    ('    [ -n "$header" ] && [ -n "$payload" ] || return 1\n', "", a_step_fails),
+    # Made in place, not beside: a cut leaves half a set, and no later start mends it.
+    ('    mkdir -m 0700 "$OWN.new"\n', '    mkdir -m 0700 "$OWN.new" "$OWN"; : > "$OWN/jwt.key"; echo x > "$OWN/jwt.key"\n', cut_at_each_step),
+    ('elif [ -f "$FORMER_PUB" ] && verifies "$t" "$FORMER_PUB"; then', "elif true; then", stranger),
+    ('[ -z "$iat" ] || [ "$iat" -le "$now" ] || now=$iat', ":", wrong_clock),
+    ('        cp -p "$t" "$OWN/former/.new"', '        : > "$OWN/former/.new"', removed),
+    ('    cmp -s "$OWN/ca.pem" "$CA_AT" || mount --bind "$OWN/ca.pem" "$CA_AT"', "    true", first_start),
+    ('if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then umount "$CA_AT"; fi', ":", removed),
+    ('    rm -rf "$OWN"\n', "", removed),
+    ('[ -f "$former" ] && [ "$(said "$former")" = "$(said "$t")" ]', '[ -f "$former" ]', removed_after_changes),
+    ('elif [ -s "$FORMER_KEY" ]; then', "elif false; then", removed_after_changes),
+    ('date="-startdate 19700101000000Z -enddate 99991231235959Z"', 'date="-days 30"', first_start),
+    ('[ -z "$made" ] || systemctl', "true || systemctl", first_start),
+    ('-extensions ext_server ', '', first_start),
+    ('--jwt-public-key) next=jwt.key.pub ;;', "", broker_arguments),
+]
+CASES = [first_start, second_start, cut_at_each_step, a_step_fails, stranger, wrong_clock, removed, removed_after_changes, removed_without_former_key,
+         cut_removal, another_units, broker_arguments]
+
+
+class VehicleKey(unittest.TestCase):
+    def folder(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return tmp.name
+
+    def test_cases(self):
+        for case in CASES:
+            with self.subTest(case.__name__):
+                case(self.folder(), SCRIPT)
+
+    def test_controls_go_red(self):
+        text = SCRIPT.read_text()
+        for old, new, case in CONTROLS:
+            with self.subTest(old.strip()):
+                self.assertEqual(text.count(old), 1, "the rule is not in the script as the control has it")
+                broken = Path(self.folder()) / "vehicle-key"
+                broken.write_text(text.replace(old, new))
+                with self.assertRaises((AssertionError, subprocess.CalledProcessError, FileNotFoundError, ValueError)):
+                    case(self.folder(), broken)
+
+    @unittest.skipUnless(os.environ.get("IVX_DATABROKER"), "IVX_DATABROKER is not set")
+    def test_the_databroker_itself(self):
+        real_broker(self.folder(), SCRIPT)
+
+
+if __name__ == "__main__":
+    unittest.main()
