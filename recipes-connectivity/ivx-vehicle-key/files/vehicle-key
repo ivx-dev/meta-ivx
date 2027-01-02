@@ -88,17 +88,17 @@ put() {
     rm -f "$NEW" && cp -p "$work/token" "$NEW" && cat > "$NEW" && sync "$NEW" &&
         cmp -s "$work/token" "$1" && mv -T "$NEW" "$1" && sync "$TOKENS"
 }
-# The sub, aud and scope of the token $1, signed with the key $2 at the time $3, in its place.
+# Sign the verified snapshot with key $1 at time $2.
 sign() {
-    claims "$work/token" | jq -cj --argjson iat "$3" '{sub, iss: "ivx-vehicle-key", aud, iat: $iat, exp: ($iat + 15 * 31556952), scope}' > "$work/claims" &&
+    claims "$work/token" | jq -cj --argjson iat "$2" '{sub, iss: "ivx-vehicle-key", aud, iat: $iat, exp: ($iat + 15 * 31556952), scope}' > "$work/claims" &&
         [ -s "$work/claims" ] || return 1
     header=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
     payload=$(b64 < "$work/claims")
     [ -n "$header" ] && [ -n "$payload" ] || return 1
     body=$header.$payload
-    signature=$(printf %s "$body" | openssl dgst -sha256 -sign "$2" | b64)
+    signature=$(printf %s "$body" | openssl dgst -sha256 -sign "$1" | b64)
     [ -n "$signature" ] || return 1
-    printf %s "$body.$signature" | put "$1"
+    printf %s "$body.$signature"
 }
 # Never before the time of a token that the unit has: it may not know the time yet.
 now() {
@@ -199,32 +199,49 @@ ca_over() {
     fi
 }
 
+rm -rf "$OWN.removed"
 if [ "${1:-}" = --remove ]; then
+    rm -rf "$OWN.new"
     [ -d "$OWN" ] || exit 0
+    recover
     at=$(now)
-    back=0 stay=0
+    back=0
+    mkdir "$work/current" "$work/back"
+    # Check the whole way back before changing any token. A missing key
+    # must never bring back old rights or strand a later token.
     for t in "$TOKENS"/*.token; do
         [ -f "$t" ] || continue
         name=${t##*/}
         cp -p "$t" "$work/token"
-        [ -f "$OWN/jwt.key.pub" ] || continue
         verifies "$work/token" "$OWN/jwt.key.pub" || continue
         former=$OWN/former/$name
-        # As it was, if it says what it said; if its rights have changed since, what it says now under the former key.
-        if [ -f "$former" ] && [ "$(said "$former")" = "$(said "$work/token")" ]; then put "$t" < "$former"
-        elif [ -s "$FORMER_KEY" ]; then sign "$t" "$FORMER_KEY" "$at"
-        elif [ -f "$former" ]; then put "$t" < "$former"
+        dest=$work/back/$name
+        current=$(said "$work/token")
+        [ -n "$current" ]
+        if [ -f "$former" ] && verifies "$former" "$FORMER_PUB" && [ "$(said "$former")" = "$current" ]; then
+            cp "$former" "$dest"
+        elif [ -s "$FORMER_KEY" ]; then
+            sign "$FORMER_KEY" "$at" > "$dest"
         else
-            echo "token ${name%.token}: no former one and no former key: it stays, and the former Databroker refuses it"
-            stay=$((stay + 1))
-            continue
+            echo "vehicle-key: cannot restore current token rights" >&2
+            exit 1
         fi
+        verifies "$dest" "$FORMER_PUB" && [ "$(said "$dest")" = "$current" ] || exit 1
+        mv "$work/token" "$work/current/$name"
+    done
+    for dest in "$work/back"/*.token; do
+        [ -f "$dest" ] || continue
+        name=${dest##*/}
+        mv "$work/current/$name" "$work/token"
+        put "$TOKENS/$name" < "$dest"
         back=$((back + 1))
     done
     if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then umount "$CA_AT"; fi
-    rm -rf "$OWN"
+    mv "$OWN" "$OWN.removed"
+    sync "${OWN%/*}"
+    rm -rf "$OWN.removed"
     sync
-    echo "vehicle-key: removed: $back tokens as before, $stay left"
+    echo "vehicle-key: removed: $back tokens as before"
     exit 0
 fi
 
@@ -248,7 +265,7 @@ for t in "$TOKENS"/*.token; do
         sync "$OWN/former/.new"
         mv "$OWN/former/.new" "$OWN/former/$name"
         sync "$OWN/former" "$OWN"
-        if (sign "$t" "$OWN/jwt.key" "$at"); then anew=$((anew + 1)); else
+        if sign "$OWN/jwt.key" "$at" > "$work/signed" && put "$t" < "$work/signed"; then anew=$((anew + 1)); else
             echo "token ${name%.token}: could not be signed"
             failed=$((failed + 1))
         fi

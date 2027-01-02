@@ -75,6 +75,8 @@ class Unit:
         if former_key:
             shutil.copy(self.former, self.kuksa / "jwt.key")
         (self.kuksa / "CA.pem").write_text("the image's CA\n")
+        (self.kuksa / "CA.pem").chmod(0o644)
+        (self.kuksa / "jwt.key.pub").chmod(0o644)
         for name, scopes in CLAIMS.items():
             self.token(name, scopes)
         (self.tokens / "cabin.token").chmod(0o640)
@@ -362,8 +364,8 @@ CONTROLS = [
     ('        cp -p "$work/token" "$OWN/former/.new"', '        : > "$OWN/former/.new"', removed),
     ('    if ! cmp -s "$OWN/ca.pem" "$CA_AT"; then', "    if false; then", first_start),
     ('if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then umount "$CA_AT"; fi', ":", removed),
-    ('    rm -rf "$OWN"\n', "", removed),
-    ('[ -f "$former" ] && [ "$(said "$former")" = "$(said "$work/token")" ]', '[ -f "$former" ]', removed_after_changes),
+    ('    mv "$OWN" "$OWN.removed"\n', "", removed),
+    ('[ -f "$former" ] && verifies "$former" "$FORMER_PUB" && [ "$(said "$former")" = "$current" ]', '[ -f "$former" ]', removed_after_changes),
     ('elif [ -s "$FORMER_KEY" ]; then', "elif false; then", removed_after_changes),
     ('date="-startdate 19700101000000Z -enddate 99991231235959Z"', 'date="-days 30"', first_start),
     ('if [ -n "$made" ]; then', "if false; then", first_start),
@@ -469,6 +471,60 @@ fi
             self.assertEqual(list(pool.map(lambda _: u.run(), range(2))), [0, 0])
         is_own(u)
         self.assertEqual(sum("try-restart" in line for line in u.log()), 1)
+
+    def test_removal_preserves_current_rights(self):
+        for kind in ("narrower", "later", "wrong key"):
+            with self.subTest(kind=kind):
+                u = Unit(self.folder(), former_key=False)
+                self.assertEqual(u.run(), 0)
+                name = "later" if kind == "later" else "cabin"
+                u.token(name, ("read:Vehicle.Speed",), key=u.own / "jwt.key")
+                if kind == "wrong key":
+                    shutil.copy(pair(u.at / "other"), u.kuksa / "jwt.key")
+                self.assertNotEqual(u.run("--remove"), 0)
+                self.assertTrue(u.verifies(name, u.own / "jwt.key.pub"))
+                self.assertEqual(u.claims(name)["scope"], "read:Vehicle.Speed")
+                shutil.copy(u.former, u.kuksa / "jwt.key")
+                self.assertEqual(u.run("--remove"), 0)
+                self.assertTrue(u.verifies(name, u.kuksa / "jwt.key.pub"))
+                self.assertEqual(u.claims(name)["scope"], "read:Vehicle.Speed")
+
+    def test_removal_with_damage(self):
+        for kind in ("backup", "public", "partial"):
+            with self.subTest(kind=kind):
+                u = Unit(self.folder())
+                before = u.contents()
+                if kind == "partial":
+                    staging = u.own.with_suffix(".new")
+                    staging.mkdir()
+                    (staging / "jwt.key").write_text("unfinished")
+                else:
+                    self.assertEqual(u.run(), 0)
+                    if kind == "backup":
+                        f = u.own / "former/news.token"
+                        f.write_bytes(f.read_bytes().rsplit(b".", 1)[0] + b".broken")
+                    else:
+                        (u.own / "jwt.key.pub").unlink()
+                self.assertEqual(u.run("--remove"), 0, u.said)
+                if kind == "backup":
+                    self.assertTrue(u.verifies("news", u.kuksa / "jwt.key.pub"))
+                else:
+                    is_former(u, before)
+
+    def test_disk_full_during_removal(self):
+        u = Unit(self.folder())
+        self.assertEqual(u.run(), 0)
+        u.token("later", ("read:Vehicle.Speed",), key=u.own / "jwt.key")
+        play = u.at / "bin/play"
+        play.write_text(PLAY.replace("case $me in", """case "$me:$1" in
+sync:*/.key-new) exit 1 ;;
+esac
+case $me in"""))
+        self.assertNotEqual(u.run("--remove"), 0)
+        self.assertTrue(u.verifies("later", u.own / "jwt.key.pub"))
+        play.write_text(PLAY)
+        self.assertEqual(u.run("--remove"), 0)
+        self.assertTrue(u.verifies("later", u.kuksa / "jwt.key.pub"))
 
     def test_cases(self):
         for case in CASES:
