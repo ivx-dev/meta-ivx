@@ -1,6 +1,7 @@
 SUMMARY = "The vehicle Databroker's keys are each unit's own, made at its first start"
 DESCRIPTION = "At its first start a unit makes a key pair that signs the tokens of the vehicle's Databroker, and a CA with the server's certificate. \
 The tokens that it has are signed anew. With the package gone, all is as it was."
+PR = "r1"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 SRC_URI = "file://vehicle-key file://ivx-vehicle-key.service file://ivx-vehicle-key.conf file://ivx-vehicle-client.conf file://ivx-vehicle-tree.conf"

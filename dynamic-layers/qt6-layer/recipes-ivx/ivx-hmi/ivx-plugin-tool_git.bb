@@ -1,6 +1,7 @@
 SUMMARY = "ivx-plugin, the plugin installer of development images"
 DESCRIPTION = "Installs a plugin from a listing named by commit (IVX-HMI 19.1). Only an image with \
 IVX_PLUGIN_INSTALL = "1" has it. Every image's build runs its check, as a program of the build machine."
+PR = "r1"
 require ivx-hmi-source.inc
 
 inherit qt6-cmake pkgconfig ivx-rising ivx-notices

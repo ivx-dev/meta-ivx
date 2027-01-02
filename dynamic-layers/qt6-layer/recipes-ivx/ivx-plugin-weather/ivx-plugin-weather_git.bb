@@ -3,6 +3,7 @@ DESCRIPTION = "The forecast of the car's area from MET Norway, a plugin in a rep
 share of ivx-hmi, at the commit of the image's System UI."
 HOMEPAGE = "https://github.com/ivx-dev/ivx-plugin-weather"
 # nlohmann/json (MIT) is in the program.
+PR = "r1"
 LICENSE = "Apache-2.0 & MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 

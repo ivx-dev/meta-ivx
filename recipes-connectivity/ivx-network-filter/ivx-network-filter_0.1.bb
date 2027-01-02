@@ -2,6 +2,7 @@ SUMMARY = "Who may speak to this unit over a network: one nftables table, loaded
 DESCRIPTION = "By the VPN the ground station, by cable and Wi-Fi ssh, and nothing else. If it cannot be loaded, its unit has failed and is seen so."
 # NOT for an emulator's guest: its ground station comes by the cable's card (eth0) and not by the VPN, and the filter would shut it out.
 # If the rules cannot be loaded the unit stands open, and its failed unit says so. That is right for a lab unit; for a car that drives it is not decided.
+PR = "r1"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 SRC_URI = "file://ivx-network-filter.nft file://ivx-network-filter.service file://ivx-databroker-own-unit.conf"

@@ -1,6 +1,7 @@
 SUMMARY = "Nina's view in the car"
 DESCRIPTION = "ivx-hmi's nina-qt: her face and her conversation in a window of her own, which Theia's supervisor starts \
 in her group and the IVX System UI places (contract ivx.persona/1). It talks to her core on the core's Unix socket."
+PR = "r1"
 require ivx-hmi-source.inc
 
 SRC_URI += "file://10-nina.conf"

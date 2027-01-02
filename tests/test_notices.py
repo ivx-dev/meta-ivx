@@ -148,8 +148,8 @@ class Class(unittest.TestCase):
     def test_not_a_plugins_package(self):
         d = Data(PN="ivx-hmi")
         takes = lambda p: scope["ivx_notice_package"](d, p)
-        self.assertEqual([p for p in ("ivx-hmi-dbg", "ivx-hmi-src", "ivx-plugin-web-radio", "ivx-system-ui", "ivx-dials") if takes(p)],
-                         ["ivx-system-ui", "ivx-dials"])
+        self.assertEqual([p for p in ("ivx-hmi-dbg", "ivx-hmi-src", "ivx-plugin-web-radio", "ivx-plugin-tool", "ivx-system-ui", "ivx-dials") if takes(p)],
+                         ["ivx-plugin-tool", "ivx-system-ui", "ivx-dials"])
 
     def test_the_recipes_that_make_a_bundles_packages_inherit_it(self):
         for name in ("nina-car-core", "nina-car-rules", "nina-wake", "metis-rt", "ivx-vehicle-key", "ivx-network-filter",

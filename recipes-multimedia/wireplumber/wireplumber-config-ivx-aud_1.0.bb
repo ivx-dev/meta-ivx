@@ -4,7 +4,7 @@ playback streams start muted: the IVX Audio Manager (ivx-audiod) owns \
 playback focus and the master volume (IVX-AUD). Applications get a restricted \
 PipeWire socket: they play, and may not change another one's stream or the sink. \
 A call goes through PipeWire's echo canceller."
-PR = "r1"
+PR = "r2"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 

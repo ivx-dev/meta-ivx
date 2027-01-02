@@ -29,7 +29,7 @@ PV = "0.1+git"
 # r5: who else can stand in for her is a plugin of the marketplace, ivx-plugin-persona-NAME, found in her folder of plugins; the system brings none.
 # r6: her second listener.
 # r8: she reads the car on the board too: its conf gives her the Databroker.
-PR = "r8"
+PR = "r9"
 require ${BPN}-licenses.inc
 require ${BPN}-go-mods.inc
 require recipes-nina/nina-car-rules/nina-car-rules-pins.inc

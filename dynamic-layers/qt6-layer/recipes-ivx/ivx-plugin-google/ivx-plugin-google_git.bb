@@ -3,6 +3,7 @@ DESCRIPTION = "The person's Google account in the car, for the calendar and the 
 what all plugins share of ivx-hmi, at the commit of the image's System UI. The sign-in is the person's; no client and no key is in it."
 HOMEPAGE = "https://github.com/ivx-dev/ivx-plugin-google"
 # nlohmann/json (MIT) is in the program.
+PR = "r1"
 LICENSE = "Apache-2.0 & MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 

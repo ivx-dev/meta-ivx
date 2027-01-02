@@ -31,7 +31,8 @@ def ivx_notice_files(d):
 def ivx_notice_package(d, package):
     pn = d.getVar("PN")
     parts = ("-dbg", "-dev", "-src", "-staticdev", "-doc", "-locale")
-    return not package.startswith("ivx-plugin-") and package not in [pn + part for part in parts]
+    plugin = package.startswith("ivx-plugin-") and package != "ivx-plugin-tool"  # the installer itself is none
+    return not plugin and package not in [pn + part for part in parts]
 
 IVX_NOTICE_PACKAGES = "${@' '.join(p for p in d.getVar('PACKAGES').split() if ivx_notice_package(d, p))}"
 

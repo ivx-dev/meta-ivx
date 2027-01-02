@@ -2,6 +2,7 @@ SUMMARY = "Nina's rules for the car: the built image of her personality"
 DESCRIPTION = "Her image, and beside it every member's manifest and interfaces, which her core reads to open the \
 composition (timers, situations and the rest). Of her ontology her port's rows and what she reads of the car alone."
 HOMEPAGE = "https://github.com/ivx-dev/nina-car-personality-plugin"
+PR = "r1"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=175792518e4ac015ab6696d16c4f607e"
 
