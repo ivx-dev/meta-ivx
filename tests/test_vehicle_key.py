@@ -350,9 +350,9 @@ def real_broker(at, script):
 
 # (what is taken away, what stands there instead, the case that must then fail)
 CONTROLS = [
-    ('if [ ! -s "$OWN/jwt.key" ]; then', 'if true; then', second_start),
+    ('if [ ! -d "$OWN" ]; then', 'if true; then', second_start),
     ('    mv "$OWN.new" "$OWN"\n', '    mv "$OWN.new"/jwt.key* "$OWN"\n', first_start),
-    ('if [ ! -s "$OWN/jwt.key" ]; then\n    keys\n    made=1\nfi\n', '[ -s "$OWN/jwt.key" ] || keys && made=1\n', a_step_fails),
+    ('if [ ! -d "$OWN" ]; then\n    keys\nfi\n', '[ -d "$OWN" ] || keys && :\n', a_step_fails),
     ('    [ -n "$signature" ] || return 1\n', "", a_step_fails),
     ('    [ -n "$header" ] && [ -n "$payload" ] || return 1\n', "", a_step_fails),
     # Made in place, not beside: a cut leaves half a set, and no later start mends it.
@@ -360,13 +360,13 @@ CONTROLS = [
     ('elif [ -f "$FORMER_PUB" ] && verifies "$work/token" "$FORMER_PUB"; then', "elif true; then", stranger),
     ('[ -z "$iat" ] || [ "$iat" -le "$now" ] || now=$iat', ":", wrong_clock),
     ('        cp -p "$work/token" "$OWN/former/.new"', '        : > "$OWN/former/.new"', removed),
-    ('    cmp -s "$OWN/ca.pem" "$CA_AT" || mount --bind "$OWN/ca.pem" "$CA_AT"', "    true", first_start),
+    ('    if ! cmp -s "$OWN/ca.pem" "$CA_AT"; then', "    if false; then", first_start),
     ('if [ -f "$CA_AT" ] && cmp -s "$OWN/ca.pem" "$CA_AT"; then umount "$CA_AT"; fi', ":", removed),
     ('    rm -rf "$OWN"\n', "", removed),
     ('[ -f "$former" ] && [ "$(said "$former")" = "$(said "$work/token")" ]', '[ -f "$former" ]', removed_after_changes),
     ('elif [ -s "$FORMER_KEY" ]; then', "elif false; then", removed_after_changes),
     ('date="-startdate 19700101000000Z -enddate 99991231235959Z"', 'date="-days 30"', first_start),
-    ('[ -z "$made" ] || systemctl', "true || systemctl", first_start),
+    ('if [ -n "$made" ]; then', "if false; then", first_start),
     ('! systemctl is-failed --quiet kuksa-databroker.service ||', "true ||", broker_had_failed),
     ('! systemctl is-failed --quiet kuksa-databroker.service ||', "", broker_had_failed),
     ('-extensions ext_server ', '', first_start),
@@ -424,6 +424,51 @@ fi
         self.assertEqual(f.read_bytes(), saved)
         self.assertEqual(u.run(), 0)
         self.assertEqual(u.claims("news")["scope"], "read:Vehicle.Other")
+
+    def test_key_repair(self):
+        u = Unit(self.folder())
+        self.assertEqual(u.run(), 0)
+        u.token("later", ("read:Vehicle.Speed",), key=u.own / "jwt.key")
+        for key in ("server.pem", "ca.pem", "server.key", "jwt.key.pub", "jwt.key"):
+            with self.subTest(key=key):
+                f = u.own / key
+                original = f.read_bytes()
+                f.write_bytes(b"damaged")
+                try:
+                    self.assertEqual(u.run(), 0, u.said)
+                    self.assertTrue(f.read_bytes() == original)
+                    self.assertTrue(u.verifies("later", u.own / "jwt.key.pub"))
+                finally:
+                    f.write_bytes(original)
+        (u.own / "jwt.key").unlink()
+        self.assertEqual(u.run(), 0)
+        is_own(u)
+        self.assertTrue(u.verifies("later", u.own / "jwt.key.pub"))
+
+    def test_mount_retry(self):
+        u = Unit(self.folder())
+        play = u.at / "bin/play"
+        play.write_text(PLAY.replace("mount) [", "mount) exit 1 ;; unused) ["))
+        self.assertNotEqual(u.run(), 0)
+        self.assertFalse(u.log())
+        play.write_text(PLAY)
+        self.assertEqual(u.run(), 0)
+        is_own(u)
+        self.assertIn("--no-block try-restart kuksa-databroker.service", u.log())
+
+    def test_unverified_clock(self):
+        u = Unit(self.folder())
+        u.token("other", ("read:Vehicle.Speed",), key=pair(u.at / "other"), iat=5_000_000_000)
+        self.assertEqual(u.run(), 0)
+        self.assertLess(u.claims("news")["iat"], 5_000_000_000)
+
+    def test_parallel_start(self):
+        import concurrent.futures
+        u = Unit(self.folder())
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            self.assertEqual(list(pool.map(lambda _: u.run(), range(2))), [0, 0])
+        is_own(u)
+        self.assertEqual(sum("try-restart" in line for line in u.log()), 1)
 
     def test_cases(self):
         for case in CASES:

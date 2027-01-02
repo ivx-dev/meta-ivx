@@ -105,7 +105,9 @@ now() {
     now=$(date +%s)
     for t in "$TOKENS"/*.token; do
         [ -f "$t" ] || continue
-        iat=$(claims "$t" 2>/dev/null | jq -r '.iat | numbers | floor' 2>/dev/null) || continue
+        name=${t##*/}
+        verifies "$t" "$OWN/jwt.key.pub" || verifies "$t" "$FORMER_PUB" || continue
+        iat=$(claims "$t" 2>/dev/null | jq -r '.iat | numbers | select(. >= 0 and . < 253000000000) | floor' 2>/dev/null) || continue
         [ -z "$iat" ] || [ "$iat" -le "$now" ] || now=$iat
     done
     echo "$now"
@@ -135,21 +137,66 @@ certificates() {
 # The keys: all of them, or none. Never called where sh would go on past a step that failed.
 keys() {
     mkdir -p "${OWN%/*}"
-    rm -rf "$OWN.new" "$OWN"
+    rm -rf "$OWN.new"
     mkdir -m 0700 "$OWN.new"
     openssl genrsa -out "$OWN.new/jwt.key" 3072 2>/dev/null
     openssl rsa -in "$OWN.new/jwt.key" -pubout -out "$OWN.new/jwt.key.pub" 2>/dev/null
     chmod 0644 "$OWN.new/jwt.key.pub"
     certificates "$OWN.new"
+    : > "$OWN.new/pending"
     sync "$OWN.new"/* "$OWN.new"
     mv "$OWN.new" "$OWN"
     sync "${OWN%/*}"
 }
 
+# Keep one synced copy inside the same private directory. Never rotate
+# the signing key because a file was truncated: later tokens need it too.
+credentials="jwt.key jwt.key.pub server.key server.pem ca.pem"
+recover() {
+    saved=$OWN/recovery
+    if [ ! -d "$saved" ]; then
+        # Also validate an existing installation before making its first copy.
+        openssl pkey -in "$OWN/jwt.key" -pubout -out "$work/pub"
+        cmp -s "$work/pub" "$OWN/jwt.key.pub"
+        openssl pkey -in "$OWN/server.key" -pubout -out "$work/pub"
+        openssl x509 -in "$OWN/server.pem" -pubkey -noout -out "$work/cert"
+        cmp -s "$work/pub" "$work/cert"
+        openssl verify -no_check_time -CAfile "$OWN/ca.pem" "$OWN/server.pem" >/dev/null
+        rm -rf "$saved.new"
+        mkdir -m 0700 "$saved.new"
+        for file in $credentials; do cp -p "$OWN/$file" "$saved.new/$file"; done
+        # shellcheck disable=SC2086 # fixed list of credential names
+        (cd "$saved.new" && sha256sum $credentials > sums)
+        sync "$saved.new"/* "$saved.new"
+        mv "$saved.new" "$saved"
+        sync "$OWN"
+    fi
+    if (cd "$OWN" && sha256sum -c --status recovery/sums); then return 0; fi
+    (cd "$saved" && sha256sum -c --status sums)
+    : > "$OWN/pending"
+    sync "$OWN/pending" "$OWN"
+    for file in $credentials; do
+        if ! cmp -s "$saved/$file" "$OWN/$file"; then
+            cp -p "$saved/$file" "$OWN/.repair"
+            sync "$OWN/.repair"
+            mv -T "$OWN/.repair" "$OWN/$file"
+        fi
+    done
+    sync "$OWN"
+    (cd "$OWN" && sha256sum -c --status recovery/sums)
+}
+
 # The Databroker's clients read their CA from one place, which stays the file that it was: the unit's own is laid over it.
 ca_over() {
     [ -f "$CA_AT" ] || return 0
-    cmp -s "$OWN/ca.pem" "$CA_AT" || mount --bind "$OWN/ca.pem" "$CA_AT"
+    if ! cmp -s "$OWN/ca.pem" "$CA_AT"; then
+        # A previous bind can still reference the inode just repaired.
+        if awk -v path="$CA_AT" '$5 == path { found=1 } END { exit !found }' /proc/self/mountinfo; then
+            umount "$CA_AT"
+        fi
+        mount --bind "$OWN/ca.pem" "$CA_AT"
+        cmp -s "$OWN/ca.pem" "$CA_AT"
+    fi
 }
 
 if [ "${1:-}" = --remove ]; then
@@ -182,10 +229,11 @@ if [ "${1:-}" = --remove ]; then
 fi
 
 made=
-if [ ! -s "$OWN/jwt.key" ]; then
+if [ ! -d "$OWN" ]; then
     keys
-    made=1
 fi
+recover
+if [ -f "$OWN/pending" ]; then made=1; fi
 mkdir -p "$OWN/former"
 anew=0 kept=0 left=0 failed=0
 at=$(now)
@@ -199,6 +247,7 @@ for t in "$TOKENS"/*.token; do
         cp -p "$work/token" "$OWN/former/.new"
         sync "$OWN/former/.new"
         mv "$OWN/former/.new" "$OWN/former/$name"
+        sync "$OWN/former" "$OWN"
         if (sign "$t" "$OWN/jwt.key" "$at"); then anew=$((anew + 1)); else
             echo "token ${name%.token}: could not be signed"
             failed=$((failed + 1))
@@ -208,11 +257,14 @@ for t in "$TOKENS"/*.token; do
         left=$((left + 1))
     fi
 done
+[ "$failed" = 0 ]
 sync
 ca_over
 # A Databroker that runs reads its keys anew; one that has not started yet waits for this unit. Never waited for here: it is ordered after.
-[ -z "$made" ] || systemctl --no-block try-restart kuksa-databroker.service || true
+if [ -n "$made" ]; then
+    systemctl --no-block try-restart kuksa-databroker.service
+    rm -f "$OWN/pending"
+fi
 # One that failed for want of its keys is started now that they are there.
-! systemctl is-failed --quiet kuksa-databroker.service || systemctl --no-block restart kuksa-databroker.service || true
+! systemctl is-failed --quiet kuksa-databroker.service || systemctl --no-block restart kuksa-databroker.service
 echo "vehicle-key: ${made:+keys made, }$anew tokens signed anew, $kept as they were, $left not verified"
-[ "$failed" = 0 ]
