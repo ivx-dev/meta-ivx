@@ -59,8 +59,9 @@ PACKAGES = "${PN}-dbg ${@bb.utils.contains('PACKAGECONFIG', 'dials', 'ivx-dials'
 SYSTEMD_PACKAGES = "ivx-system-ui ivx-audiod"
 
 # The supervisor starts it as the user dials when the first dial is plugged in, with the groups that this user has: dialout is the serial ports'.
-inherit useradd
-USERADD_PACKAGES = "${@bb.utils.contains('PACKAGECONFIG', 'dials', 'ivx-dials', '', d)}"
+# Without the dials there is no user to make, and the class ends the build of a recipe that names none.
+inherit_defer ${@bb.utils.contains('PACKAGECONFIG', 'dials', 'useradd', '', d)}
+USERADD_PACKAGES = "ivx-dials"
 USERADD_PARAM:ivx-dials = "--system --home-dir /nonexistent --no-create-home --shell /sbin/nologin --groups dialout --user-group dials"
 SUMMARY:ivx-dials = "The car's two dials on USB: what reads them, for Theia's supervisor"
 FILES:ivx-dials = "${libexecdir}/ivx/dials-usb ${nonarch_base_libdir}/udev/rules.d/70-ivx-dials.rules ${nonarch_libdir}/udev/rules.d/70-ivx-dials.rules \
